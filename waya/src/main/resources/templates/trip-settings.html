@@ -60,7 +60,7 @@
       <div class="grp"><span class="lbl">며칠 동안 다녀오세요?</span><div class="row durs" id="dur-row"></div></div>
       <div class="grp">
         <span class="lbl">하루 활동 시간</span>
-        <p class="hint">하루를 <b id="st-label">${trip.dayStartTime}</b> 에 시작해서 <b id="en-label">${trip.dayEndTime}</b> 에 마무리해요.</p>
+        <p class="hint">하루를 <b id="st-label">${trip.dayStartTime.slice(0, 5)}</b> 에 시작해서 <b id="en-label">${trip.dayEndTime.slice(0, 5)}</b> 에 마무리해요.</p>
         <span class="hint" style="font-weight:700">시작</span><div class="row" id="start-row"></div>
         <span class="hint" style="font-weight:700">끝</span><div class="row" id="end-row"></div>
       </div>
