@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>여행 초안 · Waya</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" th:href="@{/css/app.css}"/>
+  <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
+  <script th:if="${kakaoAppKey != null and !kakaoAppKey.isBlank()}"
+          th:src="'https://dapi.kakao.com/v2/maps/sdk.js?appkey=' + ${kakaoAppKey} + '&libraries=services&autoload=false'"></script>
+  <script th:src="@{/js/map/kakao-loader.js}"></script>
+</head>
+<body>
+<div class="app" style="font-family:'Noto Sans KR',system-ui,sans-serif;color:#1E2E30;">
+  <aside th:replace="~{fragments/app-shell :: sidebar('draft')}"></aside>
+  <main class="main">
+    <header th:replace="~{fragments/app-shell :: mbar('draft')}"></header>
+
+    <div class="dtop-sticky">
+      <div class="dtop-inner">
+        <header class="hd">
+          <h1>여행 초안</h1>
+          <p class="sub dsub" id="draft-sub">이동시간은 아직 없어요. 손잡이를 끌어 순서를, 체류시간 칩을 눌러 길이를 바꾼 뒤 확정하세요.</p>
+        </header>
+        <div class="row dtabs2" id="day-tabs" role="group" aria-label="일자 선택" style="display:none;"></div>
+      </div>
+    </div>
+
+    <div class="page">
+      <button type="button" class="ghost" id="generate-btn" style="align-self:flex-start;">초안 다시 생성하기</button>
+
+      <div id="skeleton-box" style="display:none;">
+        <div class="dwrap">
+          <div class="skel" style="height:700px;border-radius:26px;"></div>
+          <div class="stack">
+            <div class="skel" style="height:260px;border-radius:26px;"></div>
+            <div class="skel" style="height:56px;border-radius:16px;"></div>
+            <div class="skel" style="height:56px;border-radius:16px;"></div>
+            <div class="skel" style="height:56px;border-radius:16px;"></div>
+            <div class="skel" style="height:56px;border-radius:16px;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="confirmation-box" class="glass card" style="display:none;"></div>
+      <div id="extend-box" class="glass card" style="display:none;"></div>
+
+      <div id="draft-body" style="display:none;">
+        <!-- 초안(DRAFT): 데스크톱은 타임테이블 그리드, 모바일은 리스트 -->
+        <div id="confirmed-view" style="display:none;">
+          <div class="dwrap">
+            <section class="tgridcol" aria-label="타임테이블">
+              <div class="tgrid" id="tgrid"></div>
+            </section>
+            <aside class="glass sumcard sumside" aria-label="일정 요약" id="sumcard-active"></aside>
+          </div>
+
+          <div class="mdays" id="mdays"></div>
+        </div>
+
+        <!-- 확정(CONFIRMED): 화면 크기와 무관하게 축약된 리스트 하나 -->
+        <div id="draft-list" style="display:none;"></div>
+
+        <div class="glass ctabar">
+          <button type="button" class="cta" id="confirm-toggle-btn"></button>
+          <button type="button" class="cta dghost" id="add-free-block-btn" style="display:none;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M12 5v14M5 12h14"/></svg>자유 블록 추가하기</button>
+          <button type="button" class="cta dshare" id="share-btn" style="display:none;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M8.2 10.8l7.6-3.9M8.2 13.2l7.6 3.9"/></svg>공유하기</button>
+        </div>
+
+        <section class="stack" id="deferred-section" style="display:none;">
+          <div class="hd"><h2>시간이 되면</h2></div>
+          <div id="deferred-list"></div>
+        </section>
+      </div>
+
+      <div class="sheet-backdrop" id="free-block-backdrop" style="display:none;">
+        <div class="sheet" id="free-block-sheet">
+          <div class="sheet-handle"></div>
+          <h2>자유 블록 추가하기</h2>
+          <p class="hint">주소나 핀 없이, 가볍게 끼워넣을 미확정 일정이에요. 카페 들를 예정, 소품샵 투어 같은 계획을 적어보세요.</p>
+          <div class="grp"><label class="lbl">카테고리</label><div class="row" id="fb-cat-row"></div></div>
+          <div class="grp"><label class="lbl" for="fb-name">장소 이름</label><input id="fb-name" class="field" type="text" placeholder="예: 동명동 카페거리"/></div>
+          <div class="grp"><label class="lbl" for="fb-duration">예상 소요 시간(분)</label><input id="fb-duration" class="field" type="number" min="10" step="10"/></div>
+          <div class="row" style="margin-top:4px;">
+            <button type="button" class="ghost" id="fb-cancel-btn" style="flex:1">취소</button>
+            <button type="button" class="cta" id="fb-submit-btn" style="flex:1">추가하기</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+  <nav th:replace="~{fragments/app-shell :: tabbar('draft')}"></nav>
+</div>
+
+<script th:src="@{/js/api-client.js}"></script>
+<script th:inline="javascript">
+  const token = /*[[${token}]]*/ "";
+  const kakaoEnabled = /*[[${kakaoAppKey != null and !kakaoAppKey.isBlank()}]]*/ false;
+  let tripVersion = null;
+  let currentDraft = null;
+  let tripConfirmed = false;
+  let tripDayStartTime = "09:00:00";
+  let tripDayEndTime = "21:00:00";
+  let activeDay = 1;
+  let openTravelKey = null;
+  let openTimeKey = null;
+  let openDurKey = null;
+  let openMoveKey = null;
+  let scrollLockUntil = 0;
+  // 날짜 범위가 늘어났는데(1박2일 -> 2박3일 등) 이미 초안/확정된 일정이 있을 때만 쓰인다.
+  // null = 해당 없음, {newDayCount, preview:null} = "채워볼까요?" 배너, preview 채워지면 체크박스 목록.
+  let pendingExtend = null;
+
+  const PX_PER_HOUR = 50;
+  const GRID_START_HOUR = 5;
+  const GRID_END_HOUR = 24;
+
+  function moveLabel(mode) { return {WALK: "도보", TRANSIT: "버스", TAXI: "택시"}[mode] || mode; }
+  function typeLabel(type) { return {PLACE: "장소", MEAL_SLOT: "식사", REST: "휴식"}[type] || type; }
+  function categoryLabel(cat) {
+    return {TOURIST_SPOT: "관광지", EXHIBITION: "전시", RESTAURANT: "식당", CAFE: "카페", SHOPPING: "쇼핑", ACCOMMODATION: "숙소"}[cat] || null;
+  }
+  /** PLACE 블록은 실제 카테고리(관광지/식당/쇼핑 등)를, 그 외(식사/휴식)는 기존 타입 라벨을 보여준다. */
+  function tagLabel(b) { return categoryLabel(b.category) || typeLabel(b.type); }
+  /** 숙소 고정 블록은 순서 변경/체류시간 조정 대상에서 제외한다. */
+  function isReorderable(b) { return !!b.tripPlaceId && b.type !== "ACCOMMODATION"; }
+  function blockName(b) {
+    if (b.placeName) return b.placeName;
+    return b.type === "MEAL_SLOT" ? "현지에서 고르기" : b.type === "ACCOMMODATION" ? "숙소" : "휴식";
+  }
+  /** 이름 없는 "근처에서 쉬어가기" 플레이스홀더만 흐린 휴식 스타일을 쓴다 — 실제 등록된 카페는 보통 장소처럼 보인다. */
+  function isGenericRest(b) { return b.type === "REST" && !b.tripPlaceId; }
+  /** 좌표 없는 "자유 블록"(사용자가 직접 추가했거나, 아직 안 정해진 "현지에서 고르기")은 다른 색으로 구분한다. */
+  function isFreeBlock(b) { return isReorderable(b) && b.lat == null; }
+  function typeClass(b) { return b.type === "MEAL_SLOT" ? "meal" : isGenericRest(b) ? "rest" : isFreeBlock(b) ? "free" : ""; }
+  function sdotClass(b) { return isGenericRest(b) ? "rest" : isFreeBlock(b) ? "free" : ""; }
+  /** 삭제 가능한(=tripPlaceId 있는, 숙소 제외) 블록에만 삭제 버튼을 붙인다. */
+  function deleteBtnHtml(b, dayIndex) {
+    if (!isReorderable(b)) return "";
+    return `<button type="button" class="sdel" data-delete-id="${b.tripPlaceId}" data-day-idx="${dayIndex}" aria-label="${blockName(b)} 삭제"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-13"/></svg></button>`;
+  }
+  /** 다른 날짜로 옮기는 버튼 — 날짜가 2개 이상일 때만, 삭제 버튼과 같은 조건(옮길 수 있는 블록)으로 붙인다. */
+  function moveBtnHtml(b, dayIndex) {
+    if (!isReorderable(b) || currentDraft.days.length < 2) return "";
+    const key = `${dayIndex}:${b.id}`;
+    return `<button type="button" class="sdel" data-move-key="${key}" data-move-id="${b.tripPlaceId}" data-day-idx="${dayIndex}" aria-expanded="${openMoveKey === key}" aria-label="${blockName(b)} 다른 날짜로 옮기기"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M12 3v10m0 0l-3.5-3.5M12 13l3.5-3.5"/><path d="M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/></svg></button>`;
+  }
+  /** moveBtnHtml 버튼을 눌렀을 때 펼쳐지는, 옮길 날짜를 고르는 패널. 그리드에서는 다른 요소를 안
+   *  밀어내도록 .tpop(절대 위치)을, 리스트에서는 흐름에 맞춰 .strvedit를 쓴다. */
+  function movePopHtml(dayIndex, key, useTpop) {
+    if (openMoveKey !== key) return "";
+    const otherDays = currentDraft.days.filter((d) => d.dayIndex !== dayIndex);
+    return `<div class="${useTpop ? "tpop" : "strvedit"}" data-move-panel="${key}">
+      ${otherDays.map((d) => `<button type="button" class="mini move-target" data-target-day="${d.dayIndex}">${d.dayIndex}일차로</button>`).join("")}
+    </div>`;
+  }
+  function toMinutes(hhmmss) {
+    if (!hhmmss) return 0;
+    const [h, m] = hhmmss.split(":").map(Number);
+    return h * 60 + m;
+  }
+  function durLabel(mins) {
+    return mins < 60 ? mins + "분" : Math.floor(mins / 60) + "시간" + (mins % 60 ? " " + (mins % 60) + "분" : "");
+  }
+
+  // --- 일자별 동선 지도(번호 핀 + 직선 연결) — 초안/확정 공용 ---
+  function placesForDayMap(day) {
+    return day.blocks.filter((b) => b.lat != null && b.lng != null).map((b) => ({lat: b.lat, lng: b.lng}));
+  }
+
+  function renderDayMap(containerId, places, staggerMs) {
+    const el = document.getElementById(containerId);
+    if (!el) return;
+    if (!kakaoEnabled || places.length === 0) {
+      el.style.display = "none";
+      return;
+    }
+    el.style.display = "block";
+    // aspect-ratio(1/1) CSS가 높이를 계산하기 전에 카카오맵이 크기를 재면, 0이거나 이전 값을 그대로
+    // 써버려서 다른 날짜의 지도 박스까지 타일이 번져 겹쳐 보일 수 있다. offsetWidth를 읽어 레이아웃을
+    // 강제로 확정시킨 뒤, 그 너비 그대로 높이를 인라인으로 고정해 aspect-ratio 타이밍에 기대지 않는다.
+    const side = el.offsetWidth;
+    el.style.height = side + "px";
+    KakaoLoader.ready(() => {
+      // 같은 틱에서 날짜별 지도를 연달아 여러 개 생성하면(특히 박스가 넓은 데스크톱에서) 카카오맵
+      // 내부 리소스가 서로 뒤섞여 다른 날짜의 타일이 겹쳐 보일 수 있다 — 날짜 인덱스만큼 생성 시점을
+      // 떼어놓아(setTimeout) 서로 다른 틱에서 하나씩 만든다.
+      setTimeout(() => {
+        requestAnimationFrame(() => {
+          if (!el.isConnected) return; // 그 사이 다시 렌더링되어 이 el이 더 이상 화면에 없으면 건너뛴다
+          const map = new kakao.maps.Map(el, {
+            center: new kakao.maps.LatLng(places[0].lat, places[0].lng),
+            level: 6,
+          });
+          const bounds = new kakao.maps.LatLngBounds();
+          places.forEach((p, i) => {
+            const pos = new kakao.maps.LatLng(p.lat, p.lng);
+            bounds.extend(pos);
+            new kakao.maps.CustomOverlay({map, position: pos, yAnchor: 0.5, content: `<div class="pinnum">${i + 1}</div>`});
+          });
+          if (places.length > 1) {
+            new kakao.maps.Polyline({
+              map,
+              path: places.map((p) => new kakao.maps.LatLng(p.lat, p.lng)),
+              strokeWeight: 3, strokeColor: "#55797B", strokeOpacity: 0.85, strokeStyle: "solid",
+            });
+          }
+          map.relayout();
+          if (places.length > 1) {
+            map.setBounds(bounds, 24, 24, 24, 24);
+          }
+        });
+      }, staggerMs || 0);
+    });
+  }
+
+  document.getElementById("generate-btn").addEventListener("click", () => generate(false));
+  document.getElementById("share-btn").addEventListener("click", () => location.href = "/share");
+  document.getElementById("confirm-toggle-btn").addEventListener("click", () => confirmOrUnconfirm(!tripConfirmed));
+
+  // --- 자유 블록(미확정 일정) 추가 ---
+  const FB_CATEGORIES = [
+    {value: "TOURIST_SPOT", label: "관광지", defaultMinutes: 120}, {value: "EXHIBITION", label: "전시", defaultMinutes: 90},
+    {value: "RESTAURANT", label: "식당", defaultMinutes: 90}, {value: "CAFE", label: "카페", defaultMinutes: 120},
+    {value: "SHOPPING", label: "쇼핑", defaultMinutes: 75},
+  ];
+  let fbSelectedCategory = FB_CATEGORIES[0].value;
+
+  function renderFbCatRow() {
+    const el = document.getElementById("fb-cat-row");
+    el.innerHTML = FB_CATEGORIES.map((c) =>
+        `<button type="button" class="chip sm choice ${c.value === fbSelectedCategory ? "on" : ""}" data-value="${c.value}">${c.label}</button>`
+    ).join("");
+    el.querySelectorAll(".choice").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        fbSelectedCategory = btn.dataset.value;
+        el.querySelectorAll(".choice").forEach((b) => b.classList.remove("on"));
+        btn.classList.add("on");
+        const cat = FB_CATEGORIES.find((c) => c.value === fbSelectedCategory);
+        document.getElementById("fb-duration").value = cat.defaultMinutes;
+      });
+    });
+  }
+
+  function openFreeBlockSheet() {
+    fbSelectedCategory = FB_CATEGORIES[0].value;
+    renderFbCatRow();
+    document.getElementById("fb-name").value = "";
+    document.getElementById("fb-duration").value = FB_CATEGORIES[0].defaultMinutes;
+    document.getElementById("free-block-backdrop").style.display = "flex";
+  }
+
+  function closeFreeBlockSheet() {
+    document.getElementById("free-block-backdrop").style.display = "none";
+  }
+
+  document.getElementById("add-free-block-btn").addEventListener("click", openFreeBlockSheet);
+  document.getElementById("fb-cancel-btn").addEventListener("click", closeFreeBlockSheet);
+  document.getElementById("free-block-backdrop").addEventListener("click", (e) => {
+    if (e.target.id === "free-block-backdrop") closeFreeBlockSheet();
+  });
+
+  document.getElementById("fb-submit-btn").addEventListener("click", async () => {
+    const name = document.getElementById("fb-name").value.trim();
+    if (!name) { alert("장소 이름을 입력해주세요."); return; }
+    const stayMinutes = parseInt(document.getElementById("fb-duration").value, 10) || 60;
+    try {
+      const created = await ApiClient.post(`/api/trips/${token}/places`, {
+        customName: name, category: fbSelectedCategory, stayMinutes, priority: "WANT",
+      });
+      const day = currentDraft.days.find((d) => d.dayIndex === activeDay);
+      const tripPlaceIdsInOrder = day.blocks.filter(isReorderable).map((b) => b.tripPlaceId);
+      tripPlaceIdsInOrder.push(created.id);
+      const updated = await ApiClient.put(`/api/trips/${token}/schedule`, {
+        expectedVersion: tripVersion,
+        days: [{dayIndex: activeDay, tripPlaceIdsInOrder}],
+      });
+      applyUpdatedBlocks(activeDay, updated);
+      closeFreeBlockSheet();
+    } catch (e) {
+      alert("자유 블록을 추가하지 못했습니다: " + e.message);
+    }
+  });
+
+  async function confirmOrUnconfirm(confirm) {
+    try {
+      currentDraft = await ApiClient.post(`/api/trips/${token}/${confirm ? "confirm" : "unconfirm"}`, {
+        expectedVersion: tripVersion,
+      });
+      const trip = await ApiClient.get(`/api/trips/${token}`); // setConfirmed bumps the trip version server-side
+      tripVersion = trip.version;
+      tripDayStartTime = trip.dayStartTime;
+      tripDayEndTime = trip.dayEndTime;
+      render();
+    } catch (e) {
+      alert((confirm ? "확정하지" : "되돌리지") + " 못했습니다: " + e.message);
+    }
+  }
+
+  async function generate(forceProceed) {
+    document.getElementById("skeleton-box").style.display = "block";
+    document.getElementById("draft-body").style.display = "none";
+    document.getElementById("day-tabs").style.display = "none";
+    document.getElementById("confirmation-box").style.display = "none";
+    pendingExtend = null; // 완전히 새로 생성하면 날짜 수가 항상 맞게 나오니 연장 배너는 더 이상 필요 없다.
+    try {
+      currentDraft = await ApiClient.post(`/api/trips/${token}/draft`, {forceProceed});
+      const trip = await ApiClient.get(`/api/trips/${token}`); // generate() may reset status DRAFT->version bump
+      tripVersion = trip.version;
+      tripDayStartTime = trip.dayStartTime;
+      tripDayEndTime = trip.dayEndTime;
+      render();
+    } catch (e) {
+      alert("초안을 생성하지 못했습니다: " + e.message);
+    } finally {
+      document.getElementById("skeleton-box").style.display = "none";
+    }
+  }
+
+  /**
+   * 페이지를 열 때마다 초안을 새로 생성해버리면, 이미 확정/수정해둔 일정이 매번 덮어써진다.
+   * 저장된 일정이 있으면 그대로 불러와 보여주고(그 안에서 계속 수정 가능), 한 번도 생성한 적
+   * 없는 트립일 때만 처음으로 초안을 생성한다. "초안 다시 생성하기" 버튼은 이 분기 없이 항상
+   * generate()를 직접 호출해 명시적으로 다시 만든다.
+   */
+  async function loadInitial() {
+    document.getElementById("skeleton-box").style.display = "block";
+    document.getElementById("draft-body").style.display = "none";
+    document.getElementById("day-tabs").style.display = "none";
+    document.getElementById("confirmation-box").style.display = "none";
+    try {
+      const existing = await ApiClient.get(`/api/trips/${token}/draft`);
+      if (existing) {
+        const trip = await ApiClient.get(`/api/trips/${token}`);
+        tripVersion = trip.version;
+        tripDayStartTime = trip.dayStartTime;
+        tripDayEndTime = trip.dayEndTime;
+        currentDraft = existing;
+        // 날짜 범위가 저장된 일정의 날짜 수보다 늘어났으면(1박2일 -> 2박3일 등) 새로 생긴 날짜를
+        // 채워볼지 물어본다 — 기존 날짜는 그대로 두고 새 날짜만 채우는 별도 기능(확정하기와 무관).
+        const expectedDays = Math.round((new Date(trip.endDate) - new Date(trip.startDate)) / 86400000) + 1;
+        if (existing.days.length > 0 && existing.days.length < expectedDays) {
+          pendingExtend = {oldDayCount: existing.days.length, newDayCount: expectedDays, preview: null};
+        }
+        render();
+      } else {
+        await generate(false);
+      }
+    } catch (e) {
+      alert("일정을 불러오지 못했습니다: " + e.message);
+    } finally {
+      document.getElementById("skeleton-box").style.display = "none";
+    }
+  }
+
+  /** "여행이 늘어났어요" 배너 — pendingExtend가 없으면 숨김, 있으면 단계에 따라 제안/미리보기를 그린다. */
+  function renderExtendBox() {
+    const box = document.getElementById("extend-box");
+    if (!pendingExtend) {
+      box.style.display = "none";
+      return;
+    }
+    box.style.display = "flex";
+    box.style.flexDirection = "column";
+
+    if (!pendingExtend.preview) {
+      box.innerHTML = `
+        <p class="hint">여행이 늘어났어요! ${pendingExtend.newDayCount}일차를 채워볼까요? 기존 일정은 그대로 두고,
+          아직 안 가본 곳 위주로 새 날짜만 채워드려요.</p>
+        <div class="row" style="margin-top:4px;overflow:visible;padding:0;">
+          <button type="button" class="cta" id="extend-preview-btn" style="flex:1">미리보기</button>
+          <button type="button" class="ghost" id="extend-skip-btn" style="flex:1">그냥 둘게요</button>
+        </div>
+      `;
+      document.getElementById("extend-skip-btn").addEventListener("click", () => {
+        pendingExtend = null;
+        renderExtendBox();
+      });
+      document.getElementById("extend-preview-btn").addEventListener("click", loadExtendPreview);
+      return;
+    }
+
+    const preview = pendingExtend.preview;
+    box.innerHTML = `
+      <p class="hint">새로 추가되는 ${pendingExtend.newDayCount}일차에 아래 장소들을 채울게요.
+        아직 안 가본 곳이 먼저 들어가고, 부족하면 기존 일정에서 몇 곳을 가져와요.
+        가져오고 싶지 않은 곳은 체크를 해제해주세요(기본은 전부 선택됨).</p>
+      ${preview.leftoverPlaces.length > 0 ? `
+        <div class="grp" style="gap:6px">
+          <span class="sl">아직 안 가본 곳(그대로 채워짐)</span>
+          <div class="stack" style="gap:4px">${preview.leftoverPlaces.map(p => `<span>${p.name}</span>`).join("")}</div>
+        </div>` : ""}
+      ${preview.pullCandidates.length > 0 ? `
+        <div class="grp" style="gap:6px">
+          <span class="sl">기존 날짜에서 가져올 곳</span>
+          <div class="stack" id="extend-pull-list">${preview.pullCandidates.map(c => `
+            <label class="row" style="align-items:center;gap:10px;overflow:visible;padding:0;margin:0;">
+              <input type="checkbox" class="extend-pull-check" data-id="${c.tripPlaceId}" checked>
+              <span>${c.name} (${c.fromDayIndex}일차에서, ${c.stayMinutes}분)</span>
+            </label>`).join("")}</div>
+        </div>` : ""}
+      ${preview.leftoverPlaces.length === 0 && preview.pullCandidates.length === 0
+        ? `<p class="hint">채울 만한 장소가 없어요 — 빈 날짜로 둘게요.</p>` : ""}
+      <div class="row" style="margin-top:4px;overflow:visible;padding:0;">
+        <button type="button" class="cta" id="extend-apply-btn" style="flex:1">채우기</button>
+        <button type="button" class="ghost" id="extend-skip-btn" style="flex:1">그냥 둘게요</button>
+      </div>
+    `;
+    document.getElementById("extend-skip-btn").addEventListener("click", () => {
+      pendingExtend = null;
+      renderExtendBox();
+    });
+    document.getElementById("extend-apply-btn").addEventListener("click", applyExtend);
+  }
+
+  async function loadExtendPreview() {
+    try {
+      const preview = await ApiClient.get(`/api/trips/${token}/draft/extend-preview`);
+      pendingExtend.preview = preview;
+      renderExtendBox();
+    } catch (e) {
+      alert("미리보기를 불러오지 못했습니다: " + e.message);
+    }
+  }
+
+  async function applyExtend() {
+    const excludedTripPlaceIds = Array.from(document.querySelectorAll(".extend-pull-check:not(:checked)"))
+        .map((el) => parseInt(el.dataset.id, 10));
+    try {
+      const result = await ApiClient.post(`/api/trips/${token}/draft/extend`,
+          {expectedVersion: tripVersion, excludedTripPlaceIds});
+      const trip = await ApiClient.get(`/api/trips/${token}`);
+      tripVersion = trip.version;
+      // 응답엔 "바뀐 날짜"만 들어있다(기존 날짜 중 장소를 뺏긴 것 + 새로 생긴 날짜) — dayIndex가 겹치면
+      // 교체, 없으면 추가하고 dayIndex 순으로 정렬해 currentDraft.days에 병합한다.
+      result.days.forEach((updatedDay) => {
+        const idx = currentDraft.days.findIndex((d) => d.dayIndex === updatedDay.dayIndex);
+        if (idx >= 0) {
+          currentDraft.days[idx] = updatedDay;
+        } else {
+          currentDraft.days.push(updatedDay);
+        }
+      });
+      currentDraft.days.sort((a, b) => a.dayIndex - b.dayIndex);
+      pendingExtend = null;
+      render();
+    } catch (e) {
+      alert("새 날짜를 채우지 못했습니다: " + e.message);
+    }
+  }
+
+  /**
+   * 각 블록에 "그 블록으로 들어오는" 이동시간과, 그 이동이 어디서 출발하는지(fromName)를 붙인다.
+   * 숙소 블록은 카드로 보여주지 않지만(설정된 활동 시간으로 여백 표시), fromName 추적에는 그대로 쓰여
+   * 첫 이동 칩이 "숙소 → ○○" 로 정확히 뜬다.
+   */
+  function groupBlocks(blocks) {
+    const groups = [];
+    let pendingMove = null;
+    let prevName = null;
+    blocks.forEach((b, i) => {
+      if (b.type === "MOVE") { pendingMove = b; return; }
+      const name = blockName(b);
+      // 하루의 첫 블록(숙소 출발)은 카드로 보여주지 않지만, 마지막 숙소 복귀는 예상 도착 시간으로 보여준다.
+      const isStartBookend = b.type === "ACCOMMODATION" && i === 0;
+      if (!isStartBookend) {
+        groups.push({primary: b, move: pendingMove, fromName: prevName});
+      }
+      pendingMove = null;
+      prevName = name;
+    });
+    return groups;
+  }
+
+  function render() {
+    renderExtendBox();
+    const confirmBox = document.getElementById("confirmation-box");
+    if (currentDraft.status === "NEEDS_CONFIRMATION") {
+      confirmBox.style.display = "flex";
+      confirmBox.style.flexDirection = "column";
+      confirmBox.innerHTML = `
+        <p class="hint">장소가 여행 일수보다 많아요. 아래 중 데려가지 않을 장소만 체크를 해제해주세요(기본은 전부 선택됨).</p>
+        <div class="stack" id="overcap-list">${currentDraft.overCapacitySuggestions.map(s => `
+          <label class="row" style="align-items:center;gap:10px;overflow:visible;padding:0;margin:0;">
+            <input type="checkbox" class="overcap-check" data-id="${s.tripPlaceId}" checked>
+            <span>${s.name} (${s.stayMinutes}분)</span>
+          </label>`).join("")}</div>
+        <div class="row" style="margin-top:4px;overflow:visible;padding:0;">
+          <button type="button" class="cta" id="drop-selected-btn" style="flex:1">선택한 장소만 데려가고 진행하기</button>
+          <button type="button" class="ghost" id="force-proceed-btn" style="flex:1">그래도 모두 넣어서 진행하기</button>
+        </div>
+      `;
+      document.getElementById("force-proceed-btn").addEventListener("click", () => generate(true));
+      document.getElementById("drop-selected-btn").addEventListener("click", async () => {
+        // 체크된 것 = 데려갈 장소, 체크 안 된 것(추천 목록 중)만 실제로 뺀다.
+        const idsToDrop = Array.from(document.querySelectorAll(".overcap-check:not(:checked)")).map((el) => parseInt(el.dataset.id, 10));
+        try {
+          await Promise.all(idsToDrop.map((id) => ApiClient.del(`/api/trips/${token}/places/${id}`)));
+          await generate(false);
+        } catch (e) {
+          alert("장소를 빼지 못했습니다: " + e.message);
+        }
+      });
+      document.getElementById("draft-body").style.display = "none";
+      document.getElementById("day-tabs").style.display = "none";
+      return;
+    }
+    confirmBox.style.display = "none";
+    document.getElementById("draft-body").style.display = "flex";
+    document.getElementById("day-tabs").style.display = "flex";
+
+    tripConfirmed = !!currentDraft.confirmed;
+    updateModeUI();
+
+    const days = currentDraft.days;
+    document.getElementById("day-tabs").innerHTML = days.map((d) => {
+      const date = new Date(d.date);
+      return `<button type="button" class="dtab choice ${d.dayIndex === activeDay ? "on" : ""}" data-day="${d.dayIndex}"><span>${d.dayIndex}일차</span><small>${date.getMonth() + 1}/${date.getDate()}</small></button>`;
+    }).join("");
+    document.querySelectorAll("#day-tabs .dtab").forEach((btn) => btn.addEventListener("click", () => {
+      activeDay = parseInt(btn.dataset.day, 10);
+      renderDayTabsOnly();
+      if (!tripConfirmed) renderDraftGrid();
+      scrollToDay(activeDay);
+    }));
+
+    if (tripConfirmed) {
+      renderConfirmedList();
+    } else {
+      renderDraftGrid();
+      renderDraftMobileList();
+    }
+
+    const deferredSection = document.getElementById("deferred-section");
+    if (currentDraft.deferredPlaces && currentDraft.deferredPlaces.length > 0) {
+      deferredSection.style.display = "block";
+      document.getElementById("deferred-list").innerHTML = currentDraft.deferredPlaces.map((p) => `
+        <div class="glass pcard"><span class="nm">${p.name}</span></div>
+      `).join("");
+    } else {
+      deferredSection.style.display = "none";
+    }
+  }
+
+  function renderDayTabsOnly() {
+    document.querySelectorAll("#day-tabs .dtab").forEach((btn) => {
+      btn.classList.toggle("on", parseInt(btn.dataset.day, 10) === activeDay);
+    });
+  }
+
+  function updateModeUI() {
+    // 초안(DRAFT): 타임테이블(그리드+모바일 리스트)에서 순서/체류시간을 짠다.
+    // 확정(CONFIRMED): 축약된 리스트 하나로 통일, 실제 이동시간이 붙는다.
+    document.getElementById("confirmed-view").style.display = tripConfirmed ? "none" : "block";
+    document.getElementById("draft-list").style.display = tripConfirmed ? "flex" : "none";
+    // 확정 후에는 "수정하기"로 되돌아가 손보면 되니, 전부 날리고 새로 짜는 "초안 다시 생성하기"는 숨긴다.
+    document.getElementById("generate-btn").style.display = tripConfirmed ? "none" : "inline-flex";
+    document.getElementById("share-btn").style.display = tripConfirmed ? "flex" : "none";
+    document.getElementById("add-free-block-btn").style.display = tripConfirmed ? "none" : "flex";
+    document.getElementById("confirm-toggle-btn").style.flex = tripConfirmed ? "1" : "2";
+    document.getElementById("confirm-toggle-btn").textContent = tripConfirmed ? "수정하기" : "이 순서대로 확정하기";
+    document.getElementById("draft-sub").textContent = tripConfirmed
+        ? "장소를 눌러 이동시간을 확인하거나 바꾸고, 시각을 눌러 직접 조정할 수 있어요."
+        : "이동시간은 아직 없어요. 손잡이를 끌어 순서를, 체류시간 칩을 눌러 길이를 바꾼 뒤 확정하세요.";
+  }
+
+  /** DRAFT 모드의 모바일 리스트: 이동시간 없이 체류시간만으로 쌓인 블록, 손잡이로 순서 변경. */
+  function renderDraftMobileList() {
+    const el = document.getElementById("mdays");
+    el.innerHTML = currentDraft.days.map((day) => {
+      const date = new Date(day.date);
+      const WD = ["일", "월", "화", "수", "목", "금", "토"];
+      return `
+        <section class="glass dmday dmday-section" data-day="${day.dayIndex}" aria-label="${day.dayIndex}일차 일정">
+          <div class="sumhead"><b>${day.dayIndex}일차</b><span>${date.getMonth() + 1}/${date.getDate()}(${WD[date.getDay()]}) · ${day.clusterLabel || ""}</span></div>
+          <div class="glass daymap" id="daymap-draft-d${day.dayIndex}"></div>
+          <div class="sumlist" data-day-list="${day.dayIndex}">${day.blocks.filter((b) => b.type !== "ACCOMMODATION").map((b) => {
+            const name = blockName(b);
+            const durKey = `${day.dayIndex}:${b.id}`;
+            return `
+              <div class="sg ${isFreeBlock(b) ? "free" : ""}" ${isReorderable(b) ? `data-trip-place-id="${b.tripPlaceId}"` : ""}>
+                <span class="stime">${b.startTime.slice(0, 5)}</span>
+                <span class="srail"><i class="sdot ${sdotClass(b)}"></i></span>
+                <div class="sbody">
+                  <div class="shead">
+                    <div><b>${name}</b><small>${tagLabel(b)}</small></div>
+                    ${isReorderable(b) ? `<button type="button" class="sgrab" aria-label="${name} 순서 바꾸기"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><circle cx="9" cy="6" r="1.4"/><circle cx="15" cy="6" r="1.4"/><circle cx="9" cy="12" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="9" cy="18" r="1.4"/><circle cx="15" cy="18" r="1.4"/></svg></button>` : ""}
+                    ${moveBtnHtml(b, day.dayIndex)}
+                    ${deleteBtnHtml(b, day.dayIndex)}
+                  </div>
+                  <button type="button" class="strv" data-dur-key="${durKey}" aria-expanded="${openDurKey === durKey}">체류 ${durLabel(b.minutes)}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="m6 9 6 6 6-6"/></svg></button>
+                  ${openDurKey === durKey ? `<div class="strvedit" data-dur-panel="${durKey}">
+                      <span class="stepper">
+                        <button type="button" class="dur-dec" aria-label="15분 줄이기"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M5 12h14"/></svg></button>
+                        <span class="tvin"><input type="text" inputmode="numeric" class="dur-input" maxlength="3" value="${b.minutes}"><em>분</em></span>
+                        <button type="button" class="dur-inc" aria-label="15분 늘리기"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M12 5v14M5 12h14"/></svg></button>
+                      </span>
+                    </div>` : ""}
+                  ${movePopHtml(day.dayIndex, `${day.dayIndex}:${b.id}`)}
+                </div>
+              </div>`;
+          }).join("")}</div>
+        </section>`;
+    }).join("");
+
+    el.querySelectorAll(".dmday-section").forEach((section) => {
+      wireDraftReorder(section.querySelector("[data-day-list]"), parseInt(section.dataset.day, 10));
+    });
+    wireDraftWidgets(el);
+    wireDeleteButtons(el);
+    wireMoveButtons(el);
+    currentDraft.days.forEach((day, i) => renderDayMap(`daymap-draft-d${day.dayIndex}`, placesForDayMap(day), i * 80));
+  }
+
+  function wireDraftReorder(container, dayIndex) {
+    if (!container || typeof Sortable === "undefined") return;
+    Sortable.create(container, {
+      animation: 150,
+      forceFallback: true,
+      fallbackTolerance: 3,
+      handle: ".sgrab",
+      draggable: "[data-trip-place-id]",
+      onEnd: async () => {
+        const tripPlaceIdsInOrder = Array.from(container.querySelectorAll("[data-trip-place-id]"))
+            .map((el) => parseInt(el.dataset.tripPlaceId, 10));
+        try {
+          const updated = await ApiClient.put(`/api/trips/${token}/schedule`, {
+            expectedVersion: tripVersion,
+            days: [{dayIndex, tripPlaceIdsInOrder}],
+          });
+          applyUpdatedBlocks(dayIndex, updated);
+        } catch (e) {
+          alert("순서를 바꾸지 못했습니다: " + e.message);
+          renderDraftMobileList();
+        }
+      },
+    });
+  }
+
+  /** 체류시간 스테퍼(.strv/.tchip 어느 쪽이든 data-dur-key/data-dur-panel만 있으면 동작) — 그리드·리스트 공용. */
+  function wireDraftWidgets(root) {
+    root.querySelectorAll("[data-dur-key]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        openDurKey = openDurKey === btn.dataset.durKey ? null : btn.dataset.durKey;
+        renderDraftGrid();
+        renderDraftMobileList();
+      });
+    });
+    root.querySelectorAll("[data-dur-panel]").forEach((panel) => {
+      const key = panel.dataset.durPanel;
+      const dIdx = parseInt(key.split(":")[0], 10);
+      const blockId = parseInt(key.split(":")[1], 10);
+      const input = panel.querySelector(".dur-input");
+      const apply = async (minutes) => {
+        try {
+          const updated = await ApiClient.post(`/api/trips/${token}/schedule/fix`, {
+            dayIndex: dIdx, blockId, action: "SET_STAY_MINUTES", minutes, expectedVersion: tripVersion,
+          });
+          applyUpdatedBlocks(dIdx, updated);
+        } catch (e) {
+          alert("체류시간을 바꾸지 못했습니다: " + e.message);
+        }
+      };
+      panel.querySelector(".dur-dec").addEventListener("click", () => apply(Math.max(10, parseInt(input.value, 10) - 15)));
+      panel.querySelector(".dur-inc").addEventListener("click", () => apply(parseInt(input.value, 10) + 15));
+      input.addEventListener("focus", () => input.select());
+      input.addEventListener("change", () => {
+        const v = parseInt(input.value.replace(/[^0-9]/g, ""), 10);
+        if (!isNaN(v)) apply(Math.max(10, v));
+      });
+    });
+  }
+
+  /** DRAFT 그리드 전용 체류시간 칩 — wireDraftWidgets가 data-dur-key/data-dur-panel로 공용 처리한다. */
+  function durationChipHtml(b, key) {
+    const isOpen = openDurKey === key;
+    return `
+      <button type="button" class="tchip" data-dur-key="${key}" aria-expanded="${isOpen}">체류 ${durLabel(b.minutes)}</button>
+      ${isOpen ? durationPopHtml(b, key) : ""}
+    `;
+  }
+
+  function durationPopHtml(b, key) {
+    return `
+      <div class="tpop" data-dur-panel="${key}">
+        <span class="stepper">
+          <button type="button" class="dur-dec" aria-label="15분 줄이기"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M5 12h14"/></svg></button>
+          <span class="tvin"><input type="text" inputmode="numeric" class="dur-input" maxlength="3" value="${b.minutes}"><em>분</em></span>
+          <button type="button" class="dur-inc" aria-label="15분 늘리기"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M12 5v14M5 12h14"/></svg></button>
+        </span>
+      </div>
+    `;
+  }
+
+  /** CONFIRMED 리스트 전용(그리드는 더 이상 이동시간을 안 씀). */
+  function wireTravelWidgets(root) {
+    root.querySelectorAll(".tchip, .strv:not(.ro)").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        const key = chip.dataset.travelKey;
+        openTravelKey = openTravelKey === key ? null : key;
+        renderConfirmedList();
+      });
+    });
+    root.querySelectorAll("[data-travel-panel]").forEach((panel) => {
+      const key = panel.dataset.travelPanel;
+      const blockId = parseInt(key.split(":")[1], 10);
+      const dIdx = parseInt(key.split(":")[0], 10);
+      const input = panel.querySelector(".travel-input");
+      const apply = async (minutes) => {
+        try {
+          const updated = await ApiClient.post(`/api/trips/${token}/schedule/fix`, {
+            dayIndex: dIdx, blockId, action: "SET_TRAVEL_MINUTES", minutes, expectedVersion: tripVersion,
+          });
+          applyUpdatedBlocks(dIdx, updated);
+        } catch (e) {
+          alert("이동 시간을 바꾸지 못했습니다: " + e.message);
+        }
+      };
+      panel.querySelector(".travel-dec").addEventListener("click", () => apply(Math.max(0, parseInt(input.value, 10) - 5)));
+      panel.querySelector(".travel-inc").addEventListener("click", () => apply(Math.min(90, parseInt(input.value, 10) + 5)));
+      input.addEventListener("focus", () => input.select());
+      input.addEventListener("change", () => {
+        const v = parseInt(input.value.replace(/[^0-9]/g, ""), 10);
+        if (!isNaN(v)) apply(Math.min(90, Math.max(0, v)));
+      });
+      panel.querySelectorAll(".travel-mode").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          try {
+            const updated = await ApiClient.post(`/api/trips/${token}/schedule/fix`, {
+              dayIndex: dIdx, blockId, action: "SET_TRAVEL_MINUTES", minutes: parseInt(input.value, 10),
+              expectedVersion: tripVersion,
+            });
+            applyUpdatedBlocks(dIdx, updated);
+          } catch (e) {
+            alert("이동 수단을 바꾸지 못했습니다: " + e.message);
+          }
+        });
+      });
+    });
+
+    // --- 모바일 타임라인 자유 배치: 시각 눌러서 직접 입력 ---
+    root.querySelectorAll("[data-time-key]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        openTimeKey = openTimeKey === btn.dataset.timeKey ? null : btn.dataset.timeKey;
+        renderConfirmedList();
+      });
+    });
+    root.querySelectorAll("[data-time-panel]").forEach((panel) => {
+      const key = panel.dataset.timePanel;
+      const dIdx = parseInt(key.split(":")[0], 10);
+      const blockId = parseInt(key.split(":")[1], 10);
+      const input = panel.querySelector(".time-input");
+      panel.querySelector(".time-save").addEventListener("click", async () => {
+        if (!input.value) return;
+        try {
+          const updated = await ApiClient.post(`/api/trips/${token}/schedule/fix`, {
+            dayIndex: dIdx, blockId, action: "MOVE_TO_TIME", newStartTime: `${input.value}:00`, expectedVersion: tripVersion,
+          });
+          openTimeKey = null;
+          applyUpdatedBlocks(dIdx, updated);
+        } catch (e) {
+          alert("시간을 옮기지 못했습니다: " + e.message);
+        }
+      });
+    });
+  }
+
+  /** DRAFT 모드 데스크톱 타임테이블: 이동시간 없이 체류시간만으로 쌓인 블록을 절대시간 축에 배치, 손잡이로 순서 변경. */
+  function renderDraftGrid() {
+    const day = currentDraft.days.find((d) => d.dayIndex === activeDay);
+    const tgrid = document.getElementById("tgrid");
+    const sumcard = document.getElementById("sumcard-active");
+    if (!day) { tgrid.innerHTML = ""; sumcard.innerHTML = ""; return; }
+
+    const gridH = (GRID_END_HOUR - GRID_START_HOUR) * PX_PER_HOUR + 16;
+    const hourLines = [];
+    for (let h = GRID_START_HOUR; h <= GRID_END_HOUR; h++) {
+      hourLines.push(`<div class="hline" style="top:${(h - GRID_START_HOUR) * PX_PER_HOUR}px"><span>${String(h).padStart(2, "0")}:00</span></div>`);
+    }
+
+    // 숙소 블록은 카드로 보여주지 않고, 설정에 지정된 활동 시간(시작~끝) 바깥을 여백 채움으로 대신한다.
+    const blocks = day.blocks.filter((b) => b.type !== "ACCOMMODATION");
+    const blockHtml = blocks.map((b) => {
+      const startMin = toMinutes(b.startTime);
+      const endMin = toMinutes(b.endTime);
+      const top = Math.round((startMin - GRID_START_HOUR * 60) * PX_PER_HOUR / 60);
+      const h = Math.max(Math.round((endMin - startMin) * PX_PER_HOUR / 60), 30);
+      const name = blockName(b);
+      const key = `${activeDay}:${b.id}`;
+      return `
+        <article class="blk ${typeClass(b)} ${(openDurKey === key || openMoveKey === key) ? "open" : ""}" style="top:${top}px;height:${h}px" data-block-id="${b.id}" ${isReorderable(b) ? `data-trip-place-id="${b.tripPlaceId}"` : ""}>
+          <span class="tag">${tagLabel(b)}</span>
+          <span class="sbn">${name}</span>
+          <span class="sbt">${b.startTime.slice(0, 5)} – ${b.endTime.slice(0, 5)}</span>
+          ${durationChipHtml(b, key)}
+          ${isReorderable(b) ? `<button type="button" class="grab" aria-label="${name} 순서 바꾸기"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><circle cx="9" cy="6" r="1.4"/><circle cx="15" cy="6" r="1.4"/><circle cx="9" cy="12" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="9" cy="18" r="1.4"/><circle cx="15" cy="18" r="1.4"/></svg></button>` : ""}
+          ${moveBtnHtml(b, activeDay)}
+          ${deleteBtnHtml(b, activeDay)}
+          ${movePopHtml(activeDay, key, true)}
+        </article>`;
+    }).join("");
+
+    const dayStartMin = toMinutes(tripDayStartTime);
+    const dayEndMin = toMinutes(tripDayEndTime);
+    const topFillH = Math.max(0, Math.round((dayStartMin - GRID_START_HOUR * 60) * PX_PER_HOUR / 60));
+    const bottomFillTop = Math.round((dayEndMin - GRID_START_HOUR * 60) * PX_PER_HOUR / 60);
+    const dayOverHtml = `
+      ${topFillH > 0 ? `<div class="dayover" style="top:0px;height:${topFillH}px">활동 시간 외</div>` : ""}
+      ${bottomFillTop < gridH ? `<div class="dayover" style="top:${bottomFillTop}px">활동 시간 외</div>` : ""}
+    `;
+
+    tgrid.style.height = gridH + "px";
+    tgrid.innerHTML = hourLines.join("") + dayOverHtml + blockHtml;
+
+    sumcard.innerHTML = `
+      <div class="sumhead"><b>${day.dayIndex}일차</b><span>${day.clusterLabel || ""}</span></div>
+      <div class="glass daymap" id="daymap-grid"></div>
+      <div class="sumlist">${blocks.map((b) => {
+        const name = blockName(b);
+        return `
+          <div class="sg ${isFreeBlock(b) ? "free" : ""}">
+            <span class="stime">${b.startTime.slice(0, 5)}</span>
+            <span class="srail"><i class="sdot ${sdotClass(b)}"></i></span>
+            <div class="sbody">
+              <div class="shead"><div><b>${name}</b><small>${tagLabel(b)} · ${durLabel(b.minutes)}</small></div></div>
+            </div>
+          </div>`;
+      }).join("")}</div>
+    `;
+
+    wireDraftWidgets(tgrid);
+    wireDeleteButtons(tgrid);
+    wireMoveButtons(tgrid);
+    wireDraftGridReorder(tgrid, activeDay);
+    renderDayMap("daymap-grid", placesForDayMap(day));
+  }
+
+  /** 확정(CONFIRMED) 모드 전용 축약 리스트 — 화면 크기와 무관하게 하나로 통일, 실제 이동시간이 붙는다. */
+  function renderConfirmedList() {
+    const el = document.getElementById("draft-list");
+    el.innerHTML = currentDraft.days.map((day) => {
+      const groups = groupBlocks(day.blocks);
+      const date = new Date(day.date);
+      const WD = ["일", "월", "화", "수", "목", "금", "토"];
+      // 하루 전체가 늦어질 것 같다는 경고는 숙소 도착 블록에 실려오는데, 블록 하나에 조용히 붙어있기보다
+      // 날짜 박스 바로 밑에서 눈에 띄게 보여준다.
+      const dayWarning = day.blocks.find((b) => b.type === "ACCOMMODATION" && b.warningMessage)?.warningMessage;
+      return `
+        <section class="glass sumcard mday" data-day="${day.dayIndex}" aria-label="${day.dayIndex}일차 일정">
+          <div class="sumhead"><b>${day.dayIndex}일차</b><span>${date.getMonth() + 1}/${date.getDate()}(${WD[date.getDay()]}) · ${day.clusterLabel || ""}</span></div>
+          ${dayWarning ? `<p class="warn" style="margin:-8px 0 0">⚠ ${dayWarning}</p>` : ""}
+          <div class="glass daymap" id="daymap-confirmed-d${day.dayIndex}"></div>
+          <div class="sumlist">${groups.map((g) => {
+            const b = g.primary;
+            const name = blockName(b);
+            const key = `${day.dayIndex}:${b.id}`;
+            const timeKey = `t:${key}`;
+            const isArrival = b.type === "ACCOMMODATION";
+            return `
+              <div class="sg ${isFreeBlock(b) ? "free" : ""}">
+                ${isArrival
+                  ? `<span class="stime ro">${b.startTime.slice(0, 5)}</span>`
+                  : `<button type="button" class="stime" data-time-key="${timeKey}" aria-expanded="${openTimeKey === timeKey}">${b.startTime.slice(0, 5)}</button>`}
+                <span class="srail"><i class="sdot ${sdotClass(b)}"></i></span>
+                <div class="sbody">
+                  ${openTimeKey === timeKey ? `<div class="strvedit" data-time-panel="${key}">
+                      <input type="time" class="field time-input" value="${b.startTime.slice(0, 5)}" style="width:128px;height:40px;padding:0 12px">
+                      <button type="button" class="ghost time-save" style="height:40px;padding:0 14px">저장</button>
+                    </div>` : ""}
+                  <div class="shead"><div><b>${name}</b><small>${isArrival ? "도착 예정" : `${tagLabel(b)} · ${durLabel(b.minutes)}`}</small></div>${moveBtnHtml(b, day.dayIndex)}${deleteBtnHtml(b, day.dayIndex)}</div>
+                  ${movePopHtml(day.dayIndex, key)}
+                  ${g.move ? `
+                    <button type="button" class="strv" data-travel-key="${key}" aria-expanded="${openTravelKey === key}">${g.fromName} → ${name} · ${moveLabel(g.move.moveMode)} 약 ${g.move.minutes}분 (추정)<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="m6 9 6 6 6-6"/></svg></button>
+                    ${openTravelKey === key ? `<div class="strvedit" data-travel-panel="${key}">
+                        <span class="stepper">
+                          <button type="button" class="travel-dec" aria-label="5분 줄이기"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M5 12h14"/></svg></button>
+                          <span class="tvin"><input type="text" inputmode="numeric" class="travel-input" maxlength="2" value="${g.move.minutes}"><em>분</em></span>
+                          <button type="button" class="travel-inc" aria-label="5분 늘리기"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M12 5v14M5 12h14"/></svg></button>
+                        </span>
+                        <span class="modes">${["WALK", "TAXI", "TRANSIT"].map(m => `<button type="button" class="mini travel-mode ${g.move.moveMode === m ? "on" : ""}" data-mode="${m}">${moveLabel(m)}</button>`).join("")}</span>
+                      </div>` : ""}
+                  ` : ""}
+                </div>
+              </div>`;
+          }).join("")}</div>
+        </section>`;
+    }).join("");
+    wireTravelWidgets(el);
+    wireDeleteButtons(el);
+    wireMoveButtons(el);
+    currentDraft.days.forEach((day, i) => renderDayMap(`daymap-confirmed-d${day.dayIndex}`, placesForDayMap(day), i * 80));
+  }
+
+  function wireDeleteButtons(root) {
+    root.querySelectorAll("[data-delete-id]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        deleteBlock(parseInt(btn.dataset.deleteId, 10), parseInt(btn.dataset.dayIdx, 10));
+      });
+    });
+  }
+
+  function wireMoveButtons(root) {
+    root.querySelectorAll("[data-move-key]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const key = btn.dataset.moveKey;
+        openMoveKey = openMoveKey === key ? null : key;
+        if (tripConfirmed) {
+          renderConfirmedList();
+        } else {
+          renderDraftGrid();
+          renderDraftMobileList();
+        }
+      });
+    });
+    root.querySelectorAll(".move-target").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const panel = btn.closest("[data-move-panel]");
+        const key = panel.dataset.movePanel;
+        const fromDayIndex = parseInt(key.split(":")[0], 10);
+        const toDayIndex = parseInt(btn.dataset.targetDay, 10);
+        const moveBtn = root.querySelector(`[data-move-key="${key}"]`);
+        const tripPlaceId = parseInt(moveBtn.dataset.moveId, 10);
+        moveBlockToDay(tripPlaceId, fromDayIndex, toDayIndex);
+      });
+    });
+  }
+
+  /** 블록을 다른 날짜로 옮긴다 — 기존(비어있던) over-capacity 이동 API를 그대로 재사용한다.
+   *  응답엔 영향 받은 두 날짜(원래 날짜 + 옮겨간 날짜)의 블록이 섞여서 온다. */
+  async function moveBlockToDay(tripPlaceId, fromDayIndex, toDayIndex) {
+    try {
+      const blocks = await ApiClient.post(`/api/trips/${token}/days/${fromDayIndex}/overcapacity-suggestions/apply`, {
+        tripPlaceId, action: "MOVE", targetDayIndex: toDayIndex, expectedVersion: tripVersion,
+      });
+      const trip = await ApiClient.get(`/api/trips/${token}`);
+      tripVersion = trip.version;
+      const byDay = {};
+      blocks.forEach((b) => { (byDay[b.dayIndex] = byDay[b.dayIndex] || []).push(b); });
+      Object.entries(byDay).forEach(([dayIndexStr, dayBlocks]) => {
+        const day = currentDraft.days.find((d) => d.dayIndex === parseInt(dayIndexStr, 10));
+        if (day) {
+          day.blocks = dayBlocks.map((b) => ({
+            id: b.id, type: b.type, tripPlaceId: b.tripPlaceId, placeName: b.placeName,
+            startTime: b.startTime, endTime: b.endTime, moveMode: b.moveMode, minutes: b.minutes,
+            warningMessage: b.warningMessage, lat: b.lat, lng: b.lng, category: b.category,
+          }));
+        }
+      });
+      openMoveKey = null;
+      if (tripConfirmed) {
+        renderConfirmedList();
+      } else {
+        renderDraftGrid();
+        renderDraftMobileList();
+      }
+    } catch (e) {
+      alert("다른 날짜로 옮기지 못했습니다: " + e.message);
+    }
+  }
+
+  async function deleteBlock(tripPlaceId, dayIndex) {
+    if (!confirm("이 일정을 삭제할까요?")) return;
+    try {
+      await ApiClient.del(`/api/trips/${token}/places/${tripPlaceId}`);
+      const trip = await ApiClient.get(`/api/trips/${token}`); // deletePlace bumps the trip version server-side
+      tripVersion = trip.version;
+      const day = currentDraft.days.find((d) => d.dayIndex === dayIndex);
+      const tripPlaceIdsInOrder = day.blocks.filter(isReorderable).map((b) => b.tripPlaceId)
+          .filter((id) => id !== tripPlaceId);
+      const updated = await ApiClient.put(`/api/trips/${token}/schedule`, {
+        expectedVersion: tripVersion,
+        days: [{dayIndex, tripPlaceIdsInOrder}],
+      });
+      applyUpdatedBlocks(dayIndex, updated);
+    } catch (e) {
+      alert("삭제하지 못했습니다: " + e.message);
+    }
+  }
+
+  function applyUpdatedBlocks(dayIndex, result) {
+    if (!result) return;
+    if (typeof result.version === "number" || typeof result.version === "string") {
+      tripVersion = result.version;
+    }
+    const updatedBlocks = result.blocks;
+    if (!updatedBlocks || updatedBlocks.length === 0) return;
+    const day = currentDraft.days.find((d) => d.dayIndex === dayIndex);
+    if (day) {
+      day.blocks = updatedBlocks.map((b) => ({
+        id: b.id, type: b.type, tripPlaceId: b.tripPlaceId, placeName: b.placeName,
+        startTime: b.startTime, endTime: b.endTime, moveMode: b.moveMode, minutes: b.minutes,
+        warningMessage: b.warningMessage, lat: b.lat, lng: b.lng, category: b.category,
+      }));
+    }
+    openTravelKey = null;
+    openTimeKey = null;
+    openDurKey = null;
+    if (tripConfirmed) {
+      renderConfirmedList();
+    } else {
+      renderDraftGrid();
+      renderDraftMobileList();
+    }
+  }
+
+  // --- DRAFT 타임테이블 그리드: 세로 드래그로 "순서"를 바꾼다(이동시간이 없어 절대시간 자유배치는 의미가 없음). ---
+  const PX_PER_MIN = PX_PER_HOUR / 60;
+
+  function wireDraftGridReorder(gridEl, dayIndex) {
+    gridEl.querySelectorAll(".blk[data-trip-place-id]").forEach((blk) => {
+      const handle = blk.querySelector(".grab");
+      if (!handle) return;
+      handle.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        const startTop = parseFloat(blk.style.top);
+        const heightPx = parseFloat(blk.style.height);
+        const startY = e.clientY;
+        const maxTopPx = (GRID_END_HOUR - GRID_START_HOUR) * PX_PER_HOUR - heightPx;
+        let latestTop = startTop;
+        blk.classList.add("dragging");
+        handle.setPointerCapture(e.pointerId);
+
+        const onMove = (ev) => {
+          let newTop = startTop + (ev.clientY - startY);
+          newTop = Math.max(0, Math.min(maxTopPx, newTop));
+          latestTop = newTop;
+          blk.style.top = newTop + "px";
+        };
+        const onUp = (ev) => {
+          handle.releasePointerCapture(ev.pointerId);
+          handle.removeEventListener("pointermove", onMove);
+          handle.removeEventListener("pointerup", onUp);
+          blk.classList.remove("dragging");
+
+          // 드롭된 세로 위치를 기준으로 PLACE 블록들의 새 순서를 정하고, 체류시간 기준으로만 재배치한다.
+          const tripPlaceIdsInOrder = Array.from(gridEl.querySelectorAll(".blk[data-trip-place-id]"))
+              .map((el) => ({
+                tripPlaceId: parseInt(el.dataset.tripPlaceId, 10),
+                top: el === blk ? latestTop : parseFloat(el.style.top),
+              }))
+              .sort((a, b) => a.top - b.top)
+              .map((p) => p.tripPlaceId);
+
+          ApiClient.put(`/api/trips/${token}/schedule`, {
+            expectedVersion: tripVersion,
+            days: [{dayIndex, tripPlaceIdsInOrder}],
+          }).then((result) => applyUpdatedBlocks(dayIndex, result))
+            .catch((err) => { alert("순서를 바꾸지 못했습니다: " + err.message); renderDraftGrid(); });
+        };
+        handle.addEventListener("pointermove", onMove);
+        handle.addEventListener("pointerup", onUp);
+      });
+    });
+  }
+
+  // --- 일자 탭 ↔ 스크롤 연동(모바일의 .mday, 또는 DRAFT 모드의 .dmday 리스트) ---
+  function daySectionSelector() { return tripConfirmed ? ".mday" : ".dmday"; }
+
+  function scrollToDay(dayIndex) {
+    const m = document.querySelector(".main");
+    const el = document.querySelector(`${daySectionSelector()}[data-day="${dayIndex}"]`);
+    if (!m || !el || el.offsetParent === null) return;
+    scrollLockUntil = Date.now() + 800;
+    m.scrollTo({top: m.scrollTop + el.getBoundingClientRect().top - m.getBoundingClientRect().top - 136, behavior: "smooth"});
+  }
+
+  function onScrollSpy() {
+    if (Date.now() < scrollLockUntil) return;
+    const m = document.querySelector(".main");
+    const els = document.querySelectorAll(daySectionSelector());
+    if (!m || !els.length || els[0].offsetParent === null) return;
+    const line = m.getBoundingClientRect().top + 150;
+    let idx = 1;
+    els.forEach((el) => { if (el.getBoundingClientRect().top <= line) idx = parseInt(el.dataset.day, 10); });
+    if (m.scrollTop + m.clientHeight >= m.scrollHeight - 4) idx = parseInt(els[els.length - 1].dataset.day, 10);
+    if (idx !== activeDay) {
+      activeDay = idx;
+      renderDayTabsOnly();
+      // 모바일 폭에서는 데스크톱 그리드(.tgridcol)가 CSS로 숨겨져 있을 뿐 DOM엔 그대로 남아있다 —
+      // 숨겨진 상태에서도 매 스크롤마다 새 지도를 만들면 크기를 잘못 재서 다른 날짜 지도와 겹쳐
+      // 보이는 원인이 될 수 있어, 실제로 보일 때만 다시 그린다.
+      const gridVisible = document.querySelector(".tgridcol")?.offsetParent !== null;
+      if (!tripConfirmed && gridVisible) renderDraftGrid();
+    }
+  }
+
+  document.querySelector(".main").addEventListener("scroll", onScrollSpy, {passive: true});
+
+  loadInitial();
+</script>
+</body>
+</html>

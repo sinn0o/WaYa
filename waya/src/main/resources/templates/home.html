@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Waya · 광주 여행 동선 짜기</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" th:href="@{/css/app.css}"/>
+</head>
+<body>
+<div class="app" style="font-family:'Noto Sans KR',system-ui,sans-serif;color:#1E2E30;">
+  <aside th:replace="~{fragments/app-shell :: sidebar('home')}"></aside>
+  <main class="main">
+    <header th:replace="~{fragments/app-shell :: mbar('home')}"></header>
+
+    <div class="page">
+      <header class="hd">
+        <h1>어디로 떠나볼까요?</h1>
+        <p class="sub">광주 여행의 동선과 타임테이블 초안을 만들어 드려요.</p>
+      </header>
+      <div class="cols">
+        <section class="glass card" aria-label="새 여행 만들기">
+          <form id="new-trip-form">
+            <div class="grp"><label class="lbl" for="h-title">여행 제목</label><input id="h-title" class="field" type="text" placeholder="예) 광주 겨울 미식 여행" required/></div>
+            <div class="grp" style="margin-top:10px"><label class="lbl" for="h-d1">여행 시작일</label><input id="h-d1" class="field" type="date" required/></div>
+            <div class="grp" style="margin-top:10px">
+              <span class="lbl">며칠 동안 다녀오세요?</span>
+              <div class="row" id="h-dur-row">
+                <button type="button" class="chip sm choice dur-chip" data-nights="0">당일치기</button>
+                <button type="button" class="chip sm choice dur-chip on" data-nights="1">1박 2일</button>
+                <button type="button" class="chip sm choice dur-chip" data-nights="2">2박 3일</button>
+                <button type="button" class="chip sm choice dur-chip" data-nights="3">3박 4일</button>
+              </div>
+            </div>
+            <div class="grp" style="margin-top:10px">
+              <span class="lbl">여행 페이스</span>
+              <div class="paces" id="pace-row">
+                <button type="button" class="chip pace-chip on" data-value="RELAXED">여유</button>
+                <button type="button" class="chip pace-chip" data-value="NORMAL">보통</button>
+                <button type="button" class="chip pace-chip" data-value="PACKED">빡빡</button>
+              </div>
+              <p class="hint" id="pace-hint">하루 3곳 안팎으로, 쉬는 시간을 넉넉히 넣어요.</p>
+            </div>
+            <button type="submit" class="cta" style="margin-top:20px;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M12 5v14M5 12h14"/></svg>여행 만들기</button>
+          </form>
+        </section>
+        <section class="stack" aria-label="내 여행">
+          <div class="hd"><h2>내 여행</h2><p class="hint">이 기기에 저장된 여행이에요.</p></div>
+          <div id="my-trips"></div>
+          <div id="my-trips-empty" class="hint" style="display:none;">아직 만든 여행이 없어요.</div>
+        </section>
+      </div>
+    </div>
+  </main>
+  <nav th:replace="~{fragments/app-shell :: tabbar('home')}"></nav>
+</div>
+
+<script th:src="@{/js/api-client.js}"></script>
+<script th:src="@{/js/trip-store.js}"></script>
+<script th:inline="javascript">
+  const PACE_HINT = {
+    RELAXED: "하루 3곳 안팎으로, 쉬는 시간을 넉넉히 넣어요.",
+    NORMAL: "하루 4~5곳, 이동과 휴식을 균형 있게 짜요.",
+    PACKED: "하루 6곳까지, 빈틈없이 꽉 채워요.",
+  };
+
+  document.querySelectorAll(".pace-chip").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      document.querySelectorAll(".pace-chip").forEach((c) => c.classList.remove("on"));
+      chip.classList.add("on");
+      document.getElementById("pace-hint").textContent = PACE_HINT[chip.dataset.value];
+    });
+  });
+
+  document.querySelectorAll(".dur-chip").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      document.querySelectorAll(".dur-chip").forEach((c) => c.classList.remove("on"));
+      chip.classList.add("on");
+    });
+  });
+
+  function endDateFrom(start, nights) {
+    const end = new Date(start);
+    end.setDate(end.getDate() + nights);
+    return end.toISOString().slice(0, 10);
+  }
+
+  document.getElementById("new-trip-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const pace = document.querySelector(".pace-chip.on").dataset.value;
+    const startDate = document.getElementById("h-d1").value;
+    const nights = parseInt(document.querySelector(".dur-chip.on").dataset.nights, 10);
+    const endDate = endDateFrom(startDate, nights);
+    try {
+      const created = await ApiClient.post("/api/trips", {
+        title: document.getElementById("h-title").value,
+        startDate,
+        endDate,
+        pace,
+      });
+      TripStore.add({
+        tripId: created.id,
+        title: document.getElementById("h-title").value,
+        editToken: created.editToken,
+        viewToken: created.viewToken,
+        startDate,
+        endDate,
+        pace,
+        createdAt: new Date().toISOString(),
+      });
+      location.href = created.editUrl + "/places";
+    } catch (err) {
+      alert("여행을 만들지 못했습니다: " + err.message);
+    }
+  });
+
+  function paceLabel(p) {
+    return {RELAXED: "여유", NORMAL: "보통", PACKED: "빡빡"}[p] || "보통";
+  }
+
+  function renderTrips() {
+    const trips = TripStore.list();
+    const listEl = document.getElementById("my-trips");
+    const emptyEl = document.getElementById("my-trips-empty");
+    if (trips.length === 0) {
+      emptyEl.style.display = "block";
+      return;
+    }
+    listEl.innerHTML = trips.map((t) => `
+      <div class="glass trip" style="margin-bottom:10px;">
+        <a href="/e/${t.editToken}/places" style="text-decoration:none;color:inherit;display:flex;align-items:center;gap:12px;flex:1;min-width:0;">
+          <span style="flex:1;min-width:0;"><b>${t.title}</b><span class="d">${t.startDate} ~ ${t.endDate}</span></span>
+          <span class="tag">${paceLabel(t.pace)}</span>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="m9 6 6 6-6 6"/></svg>
+        </a>
+        <button type="button" class="ghost" style="height:36px;padding:0 14px;font-size:13px;flex:none" data-del-trip="${t.tripId}" data-edit-token="${t.editToken}" aria-label="${t.title} 삭제">삭제</button>
+      </div>
+    `).join("");
+    listEl.querySelectorAll("[data-del-trip]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        if (!confirm("이 여행을 삭제할까요? 담은 장소와 일정이 모두 사라지고 되돌릴 수 없어요.")) return;
+        try {
+          await ApiClient.del(`/api/trips/${btn.dataset.editToken}`);
+          TripStore.remove(parseInt(btn.dataset.delTrip, 10));
+          renderTrips();
+        } catch (e) {
+          alert("여행을 삭제하지 못했습니다: " + e.message);
+        }
+      });
+    });
+  }
+  renderTrips();
+</script>
+</body>
+</html>

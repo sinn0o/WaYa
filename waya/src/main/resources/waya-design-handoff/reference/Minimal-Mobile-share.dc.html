@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>Waya 공유 · 모바일</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.app *{box-sizing:border-box}
+.app button{font-family:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0;margin:0;text-align:inherit;-webkit-tap-highlight-color:transparent}
+.app input{font-family:inherit;color:#1E2E30}
+.app h1,.app h2,.app p{margin:0}
+.app{display:grid;grid-template-columns:196px minmax(0,1fr);height:100vh;overflow:hidden;background:#E9E4E3}
+.side{margin:16px 0 16px 16px;border-radius:28px;padding:16px 12px;display:flex;flex-direction:column;gap:8px}
+.logo{display:flex;align-items:center;gap:10px;height:56px;padding:0 8px;font-size:21px;font-weight:800;letter-spacing:-.03em;border-radius:18px}
+.logo i{width:32px;height:32px;border-radius:11px;background:#55797B;color:#E9E4E3;display:inline-flex;align-items:center;justify-content:center;font-style:normal}
+.logo svg{width:18px;height:18px}
+.navlist{display:flex;flex-direction:column;gap:8px;flex:1}
+.nav{height:60px;border-radius:20px;display:flex;align-items:center;gap:12px;padding:0 16px;font-size:16px;font-weight:700}
+.nav svg{width:22px;height:22px}
+.main{overflow-y:auto;display:flex;justify-content:center;align-items:flex-start;padding:28px 32px;min-width:0}
+.page{width:100%;max-width:840px;display:flex;flex-direction:column;gap:20px;min-width:0}
+.hd{display:flex;flex-direction:column;gap:6px;padding:2px 4px}
+.app h1{font-size:28px;line-height:1.3;font-weight:800;letter-spacing:-.02em}
+.app h2{font-size:20px;font-weight:800;letter-spacing:-.01em}
+.sub,.hint{font-size:15px;line-height:1.55;color:rgba(30,46,48,.8)}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
+.stack{display:flex;flex-direction:column;gap:14px;min-width:0}
+.card{border-radius:28px;padding:26px;display:flex;flex-direction:column;gap:22px;min-width:0}
+.grp{display:flex;flex-direction:column;gap:10px;min-width:0}
+.lbl{display:block;font-size:16px;font-weight:800;letter-spacing:-.01em}
+.field{width:100%;height:52px;border-radius:26px;padding:0 22px;font-size:16px;font-weight:500;outline:none}
+.field:focus{box-shadow:0 0 0 3px rgba(85,121,123,.45) !important}
+.field::placeholder{color:rgba(30,46,48,.6)}
+.fieldrow{display:flex;gap:10px;align-items:center}
+.fieldrow .field{flex:1;min-width:0}
+.row{display:flex;gap:10px;overflow-x:auto;padding:6px 8px 12px;margin:-6px -8px -12px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.row::-webkit-scrollbar{display:none}
+.chip{flex:none;height:48px;padding:0 20px;border-radius:999px;font-size:15px;font-weight:700;color:#1E2E30;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.chip.sm{height:44px;padding:0 16px;font-size:14px}
+.circ{flex:none;width:92px;height:92px;border-radius:50%;font-size:15px;font-weight:800;line-height:1.3;text-align:center;display:flex;align-items:center;justify-content:center;padding:0 6px}
+.circ.sm{width:76px;height:76px;font-size:14px}
+.paces{display:flex;gap:10px}
+.paces .chip{flex:1;height:52px;font-size:16px}
+.cta{width:100%;height:56px;border-radius:28px;background:#55797B;color:#E9E4E3;font-size:19px;font-weight:800;letter-spacing:-.01em;display:flex;align-items:center;justify-content:center;gap:10px}
+.cta svg{width:20px;height:20px}
+.ghost{height:52px;padding:0 22px;border-radius:26px;font-size:16px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.seg{display:flex;gap:6px;padding:5px;border-radius:999px}
+.seg button{flex:1;height:48px;border-radius:999px;font-size:15px;font-weight:700;text-align:center;display:flex;align-items:center;justify-content:center;gap:8px}
+.seg svg{width:18px;height:18px}
+.trip{width:100%;border-radius:24px;padding:16px 20px;display:flex;align-items:center;gap:12px}
+.trip b{display:block;font-size:17px;font-weight:800;letter-spacing:-.01em}
+.trip span.d{display:block;font-size:14px;margin-top:3px;color:rgba(30,46,48,.8)}
+.trip svg{width:20px;height:20px}
+.tag{display:inline-flex;align-items:center;height:28px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:700;color:#1E2E30;white-space:nowrap}
+.tripbar{position:sticky;top:12px;z-index:6;width:100%;min-height:64px;border-radius:32px;padding:8px 12px 8px 10px;display:flex;align-items:center;gap:12px;text-align:left}
+.tripbar .cal{width:44px;height:44px;border-radius:50%;background:#55797B;color:#E9E4E3;display:flex;align-items:center;justify-content:center;flex:none}
+.tripbar .cal svg{width:22px;height:22px}
+.tripbar b{display:block;font-size:17px;font-weight:800;letter-spacing:-.01em}
+.tripbar small{display:block;font-size:13px;color:rgba(30,46,48,.8);margin-top:1px}
+.tripbar .tx{flex:1;min-width:0}
+.tripbar .dn{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}
+.tripbar .dn svg{width:20px;height:20px}
+.map{height:400px;border-radius:30px;overflow:hidden;position:relative;padding:0}
+.map .lab{position:absolute;left:14px;bottom:14px;height:36px;padding:0 14px;border-radius:18px;display:flex;align-items:center;font-size:13px;font-weight:700}
+.map .zm{position:absolute;right:14px;top:14px;display:flex;flex-direction:column;border-radius:22px;overflow:hidden}
+.map .zm button{width:44px;height:44px;display:flex;align-items:center;justify-content:center}
+.map .zm svg{width:20px;height:20px}
+.pinhint{border-radius:22px;border:1.5px dashed #55797B;padding:16px 18px;display:flex;gap:12px;align-items:center;font-size:15px;line-height:1.5;font-weight:500}
+.pinhint svg{width:24px;height:24px;color:#55797B}
+.pcard{border-radius:26px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.pcard .top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pcard .nm{font-size:18px;font-weight:800;letter-spacing:-.01em;flex:1;min-width:0}
+.pcard .st{font-size:14px;font-weight:700;color:rgba(30,46,48,.85)}
+.pcard .sl{font-size:14px;font-weight:700;color:rgba(30,46,48,.85)}
+.ctabar{position:sticky;bottom:20px;z-index:6;border-radius:36px;padding:8px;display:flex;align-items:center;gap:12px}
+.ctabar .cnt{padding-left:16px;font-size:15px;font-weight:700;white-space:nowrap}
+.dtab{flex:none;min-width:96px;height:60px;border-radius:30px;padding:0 20px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:16px;font-weight:800;line-height:1.25}
+.dtab small{font-size:13px;font-weight:700;color:rgba(30,46,48,.8)}
+.tl{display:flex;flex-direction:column;gap:12px}
+.blk{border-radius:26px;padding:18px 20px;display:flex;flex-direction:column;justify-content:space-between;gap:12px}
+.blk .bh{display:flex;gap:10px;align-items:flex-start}
+.blk .bt{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.blk .tm{font-size:14px;font-weight:700;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.blk .bn{font-size:18px;font-weight:800;letter-spacing:-.01em;line-height:1.3}
+.grab{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:grab !important;flex:none}
+.grab svg{width:22px;height:22px}
+.travel{border-radius:20px;padding:6px 10px 6px 16px;display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;font-size:15px;font-weight:700}
+.travel .lb{white-space:nowrap}
+.stepper{display:flex;align-items:center;gap:4px}
+.stepper button{width:44px;height:44px;border-radius:50%;background:#55797B;color:#E9E4E3;display:flex;align-items:center;justify-content:center}
+.stepper svg{width:18px;height:18px}
+.stepper output{min-width:52px;text-align:center;font-size:16px;font-weight:800}
+.modes{display:flex;gap:6px}
+.mini{height:44px;padding:0 14px;border-radius:22px;font-size:14px;font-weight:700;display:inline-flex;align-items:center}
+.qrbox{width:200px;height:200px;border-radius:24px;padding:12px;flex:none}
+.share2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:center}
+.mbar{display:none;position:sticky;top:0;z-index:8;height:56px;border-radius:28px;padding:0 6px 0 14px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.mbar .logo{height:48px;padding:0;font-size:20px}
+.mbar .today{height:44px;padding:0 16px;border-radius:22px;font-size:15px;font-weight:700;display:inline-flex;align-items:center;gap:6px}
+.mbar .today svg{width:18px;height:18px}
+.tabbar{display:none;position:absolute;left:12px;right:12px;bottom:12px;z-index:9;height:68px;border-radius:34px;padding:6px;gap:4px;align-items:stretch}
+.tab{flex:1;border-radius:28px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:700;text-align:center !important}
+.tab svg{width:22px;height:22px}
+.hero{border-radius:28px;padding:22px;display:flex;flex-direction:column;gap:12px}
+.hero .big{font-size:34px;font-weight:800;letter-spacing:-.03em;line-height:1.1}
+.bar{height:10px;border-radius:5px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:5px;background:#55797B}
+.tcard{border-radius:22px;padding:14px 16px;display:flex;gap:12px;align-items:center}
+.tcard.done{opacity:.7}
+.tcard .dot{width:40px;height:40px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center}
+.tcard .dot svg{width:20px;height:20px}
+.tcard.done .dot,.tcard.now .dot{background:#55797B;color:#E9E4E3}
+.tcard b{display:block;font-size:16px;font-weight:800;line-height:1.3}
+.tcard span.d{display:block;font-size:13px;margin-top:2px;color:rgba(30,46,48,.85);font-weight:600}
+.cta:hover{background:#4b6d6f}
+
+.app{background:#FFFFFF}
+.glass,.side,.trip,.pcard,.blk,.hero,.qrbox,.tcard,.map{background:#FFFFFF;border:1px solid rgba(30,46,48,.12)}
+.side,.tripbar,.ctabar,.mbar,.tabbar{background:rgba(255,255,255,.92);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(30,46,48,.12);box-shadow:0 4px 20px rgba(30,46,48,.06)}
+.map{padding:0}
+.map .lab,.map .zm{background:rgba(255,255,255,.92);border:1px solid rgba(30,46,48,.12)}
+.field{background:#FFFFFF;border:1px solid rgba(30,46,48,.24)}
+.field:focus{border-color:#55797B}
+.nav{background:transparent}
+.nav:hover,.chip:hover,.trip:hover{background:rgba(85,121,123,.06)}
+.chip,.circ,.dtab,.mini,.ghost{background:#FFFFFF;border:1px solid rgba(30,46,48,.2)}
+.nav.on,.chip.on,.circ.on,.dtab.on,.mini.on,.tab.on{background:rgba(85,121,123,.09);color:#1E2E30;box-shadow:inset 0 0 0 1.5px #55797B;border-color:transparent}
+.cta{color:#FFFFFF;border-radius:28px}
+.cta:hover{background:#4b6d6f}
+.seg{background:rgba(30,46,48,.05)}
+.seg button.on{background:#FFFFFF;box-shadow:inset 0 0 0 1.5px #55797B}
+.tag{background:rgba(30,46,48,.06)}
+.blk.meal .tag{background:rgba(85,121,123,.14)}
+.blk.rest .tag{background:transparent;box-shadow:inset 0 0 0 1.5px rgba(85,121,123,.5)}
+.travel{background:rgba(30,46,48,.04)}
+.stepper button{color:#FFFFFF}
+.grab,.tripbar .dn{background:rgba(30,46,48,.05)}
+.tripbar .cal{color:#FFFFFF}
+.logo i{color:#FFFFFF}
+.hero{background:#FFFFFF}
+.bar{background:rgba(30,46,48,.08)}
+.tcard.now{box-shadow:inset 0 0 0 1.5px #55797B;border-color:transparent}
+.tcard .dot{background:rgba(85,121,123,.12)}
+.tcard.done .dot,.tcard.now .dot{color:#FFFFFF}
+.tab.on{border:0}
+.pinhint{background:rgba(85,121,123,.05)}
+
+.app.m .side{display:none}
+.app.m .mbar{display:flex}
+.app.m .tabbar{display:flex}
+.app.m{display:block;position:relative}
+.app.m .main{display:block;position:absolute;left:0;right:0;top:0;bottom:0;padding:12px 16px 112px}
+.app.m .page{max-width:none;gap:18px}
+.app.m h1{font-size:24px}
+.app.m .cols{grid-template-columns:minmax(0,1fr)}
+.app.m .card{padding:20px;border-radius:26px;gap:20px}
+.app.m .map{height:300px;border-radius:26px}
+.app.m .tripbar{top:76px}
+.app.m .ctabar{bottom:88px}
+.app.m .share2{grid-template-columns:minmax(0,1fr)}
+.app.m .circ{width:80px;height:80px}
+.app.m .blk{padding:16px}
+</style>
+</helmet>
+<div class="app m" style="font-family:'Noto Sans KR',system-ui,sans-serif;color:#1E2E30;width:390px;height:844px;overflow:hidden;">
+  
+  <aside class="glass side" aria-label="주 메뉴">
+    <button class="logo" onClick="{{ goHome }}" aria-label="Waya 홈"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></i>Waya</button>
+    <nav class="navlist">
+      <button class="nav {{ navSettings.cls }}" onClick="{{ navSettings.go }}"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></svg>설정</button>
+      <button class="nav {{ navPlaces.cls }}" onClick="{{ navPlaces.go }}"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>장소</button>
+      <button class="nav {{ navDraft.cls }}" onClick="{{ navDraft.go }}"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg>초안</button>
+      <button class="nav {{ navShare.cls }}" onClick="{{ navShare.go }}"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M8.2 10.8l7.6-3.9M8.2 13.2l7.6 3.9"/></svg>공유</button>
+    </nav>
+  </aside>
+  <main class="main">
+    
+    <header class="glass mbar"><button class="logo" onClick="{{ goHome }}" aria-label="Waya 홈"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></i>Waya</button><button class="glass today {{ todayCls }}" onClick="{{ goToday }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>오늘</button></header>
+    
+<sc-if value="{{ s.home }}" hint-placeholder-val="{{ true }}">
+<div class="page">
+  <header class="hd"><h1>어디로 떠나볼까요?</h1><p class="sub">광주 여행의 동선과 타임테이블 초안을 만들어 드려요.</p></header>
+  <div class="cols">
+    <section class="glass card" aria-label="새 여행 만들기">
+      <div class="grp"><label class="lbl" for="h-title">여행 제목</label><input id="h-title" class="field" type="text" placeholder="예) 광주 겨울 미식 여행" value="{{ f.title }}" onChange="{{ onTitle }}"></div>
+      <div class="grp"><label class="lbl" for="h-d1">시작일</label><input id="h-d1" class="field" type="date" value="{{ f.d1 }}" onChange="{{ onD1 }}"></div>
+      <div class="grp"><label class="lbl" for="h-d2">종료일</label><input id="h-d2" class="field" type="date" value="{{ f.d2 }}" onChange="{{ onD2 }}"></div>
+      <div class="grp"><span class="lbl">여행 페이스</span><div class="grp"><div class="paces"><sc-for list="{{ paces }}" as="p" hint-placeholder-count="3"><button class="chip {{ p.on }}" aria-pressed="{{ p.pressed }}" onClick="{{ p.pick }}">{{ p.label }}</button></sc-for></div><p class="hint">{{ paceHint }}</p></div></div>
+      <button class="cta" onClick="{{ goSettings }}">여행 만들기</button>
+    </section>
+    <section class="stack" aria-label="내 여행">
+      <div class="hd"><h2>내 여행</h2><p class="hint">이 기기에 저장된 여행이에요.</p></div>
+      <sc-for list="{{ trips }}" as="t" hint-placeholder-count="3">
+        <button class="glass trip" onClick="{{ t.open }}"><span style="flex:1;min-width:0"><b>{{ t.title }}</b><span class="d">{{ t.dates }}</span></span><span class="tag">{{ t.pace }}</span><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="m9 6 6 6-6 6"/></svg></button>
+      </sc-for>
+    </section>
+  </div>
+</div>
+</sc-if>
+
+<sc-if value="{{ s.settings }}" hint-placeholder-val="{{ false }}">
+<div class="page">
+  <header class="hd"><h1>여행 설정</h1><p class="sub">몇 가지만 알려주시면 하루 일정의 틀을 잡아 드려요.</p></header>
+  <section class="glass card">
+    <div class="grp"><label class="lbl" for="s-title">여행 제목</label><input id="s-title" class="field" type="text" placeholder="여행 제목을 입력해 주세요" value="{{ f.title }}" onChange="{{ onTitle }}"></div>
+    <div class="grp"><label class="lbl" for="s-d1">여행 시작일</label><input id="s-d1" class="field" type="date" value="{{ f.d1 }}" onChange="{{ onD1 }}"></div>
+    <div class="grp"><span class="lbl">며칠 동안 다녀오세요?</span><div class="row"><sc-for list="{{ durs }}" as="d" hint-placeholder-count="4"><button class="circ  {{ d.on }}" aria-pressed="{{ d.pressed }}" onClick="{{ d.pick }}">{{ d.label }}</button></sc-for></div></div>
+    <div class="grp"><span class="lbl">하루 활동 시간</span>
+      <p class="hint">하루를 <b>{{ stLabel }}</b> 에 시작해서 <b>{{ enLabel }}</b> 에 마무리해요.</p>
+      <span class="hint" style="font-weight:700">시작</span><div class="row"><sc-for list="{{ starts }}" as="t" hint-placeholder-count="5"><button class="chip {{ t.on }}" aria-pressed="{{ t.pressed }}" onClick="{{ t.pick }}">{{ t.label }}</button></sc-for></div>
+      <span class="hint" style="font-weight:700">끝</span><div class="row"><sc-for list="{{ ends }}" as="t" hint-placeholder-count="5"><button class="chip {{ t.on }}" aria-pressed="{{ t.pressed }}" onClick="{{ t.pick }}">{{ t.label }}</button></sc-for></div>
+    </div>
+    <div class="grp"><span class="lbl">여행 페이스는 어느 쪽이세요?</span><div class="grp"><div class="paces"><sc-for list="{{ paces }}" as="p" hint-placeholder-count="3"><button class="chip {{ p.on }}" aria-pressed="{{ p.pressed }}" onClick="{{ p.pick }}">{{ p.label }}</button></sc-for></div><p class="hint">{{ paceHint }}</p></div></div>
+    <button class="cta" onClick="{{ goPlaces }}">장소 담으러 가기</button>
+  </section>
+</div>
+</sc-if>
+
+<sc-if value="{{ s.places }}" hint-placeholder-val="{{ false }}">
+<div class="page">
+  <button class="glass tripbar" onClick="{{ toggleDate }}" aria-expanded="{{ s.dateOpen }}">
+    <span class="cal"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><rect x="3.5" y="5" width="17" height="15.5" rx="4"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg></span>
+    <span class="tx"><b>{{ tripLabel }}</b><small>{{ tripSub }} · 눌러서 날짜 바꾸기</small></span>
+    <span class="dn"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="m6 9 6 6 6-6"/></svg></span>
+  </button>
+  <sc-if value="{{ s.dateOpen }}" hint-placeholder-val="{{ false }}">
+    <section class="glass card" >
+      <div class="grp"><label class="lbl" for="p-d1">여행 시작일</label><input id="p-d1" class="field" type="date" value="{{ f.d1 }}" onChange="{{ onD1 }}"></div>
+      <div class="grp"><span class="lbl">며칠 동안 다녀오세요?</span><div class="row"><sc-for list="{{ durs }}" as="d" hint-placeholder-count="4"><button class="circ sm {{ d.on }}" aria-pressed="{{ d.pressed }}" onClick="{{ d.pick }}">{{ d.label }}</button></sc-for></div></div>
+    </section>
+  </sc-if>
+  <section class="glass map" aria-label="지도">
+    <svg viewBox="0 0 800 560" preserveAspectRatio="xMidYMid slice" width="100%" height="100%" role="img" aria-label="광주 지도 미리보기. 담은 장소 5곳이 핀으로 표시돼요" style="display:block">
+<rect width="800" height="560" fill="#EEF0F2"/>
+<path d="M-20 430 C140 380 220 470 360 420 S600 330 820 380 L820 600 L-20 600Z" fill="#BDC7CF" opacity=".55"/>
+<path d="M0 110 C120 60 260 140 380 90 S640 20 800 80 L800 0 L0 0Z" fill="#BDC7CF" opacity=".3"/>
+<g stroke="#FFFFFF" stroke-linecap="round" fill="none">
+<path d="M-10 250 C160 230 300 300 470 262 S700 200 810 230" stroke-width="16" opacity=".9"/>
+<path d="M210 -10 C230 140 190 300 260 420 S300 540 290 580" stroke-width="12" opacity=".85"/>
+<path d="M560 -10 C540 120 600 200 570 320 S620 480 650 580" stroke-width="12" opacity=".85"/>
+<path d="M-10 150 L810 160" stroke-width="7" opacity=".6"/>
+<path d="M-10 350 L810 330" stroke-width="7" opacity=".6"/>
+<path d="M90 -10 L110 580" stroke-width="6" opacity=".55"/>
+<path d="M400 -10 L420 580" stroke-width="6" opacity=".55"/>
+<path d="M720 -10 L700 580" stroke-width="6" opacity=".55"/>
+</g>
+<g fill="#FFFFFF" opacity=".8"><rect x="120" y="180" width="70" height="46" rx="14"/><rect x="320" y="170" width="90" height="56" rx="16"/><rect x="620" y="270" width="80" height="50" rx="14"/><rect x="330" y="300" width="70" height="50" rx="14"/><rect x="450" y="60" width="80" height="46" rx="14"/><rect x="130" y="380" width="60" height="40" rx="12"/></g>
+<path d="M330 252 L430 228 L480 270 L620 214" stroke="#55797B" stroke-width="5" stroke-dasharray="2 12" stroke-linecap="round" fill="none"/>
+<g font-family="Noto Sans KR,system-ui,sans-serif" font-weight="800" font-size="22" text-anchor="middle" fill="#FFFFFF">
+<g transform="translate(330 252)"><path d="M0 8 C-26 -14 -26 -46 0 -46 C26 -46 26 -14 0 8Z" fill="#55797B"/><text y="-18">1</text></g>
+<g transform="translate(430 228)"><path d="M0 8 C-26 -14 -26 -46 0 -46 C26 -46 26 -14 0 8Z" fill="#55797B"/><text y="-18">2</text></g>
+<g transform="translate(480 270)"><path d="M0 8 C-26 -14 -26 -46 0 -46 C26 -46 26 -14 0 8Z" fill="#55797B"/><text y="-18">3</text></g>
+<g transform="translate(620 214)"><path d="M0 8 C-26 -14 -26 -46 0 -46 C26 -46 26 -14 0 8Z" fill="#55797B"/><text y="-18">4</text></g>
+<g transform="translate(230 396)"><path d="M0 8 C-26 -14 -26 -46 0 -46 C26 -46 26 -14 0 8Z" fill="#55797B"/><text y="-18">5</text></g>
+</g></svg>
+    <div class="glass zm"><button aria-label="지도 확대"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M12 5v14M5 12h14"/></svg></button><button aria-label="지도 축소"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M5 12h14"/></svg></button></div>
+    <div class="glass lab">카카오맵</div>
+  </section>
+  <section class="glass card" aria-label="나만의 장소 추가">
+    <h2>나만의 장소 추가</h2>
+    <div class="seg" role="group" aria-label="추가 방법"><button class="{{ addr.tabA }}" aria-pressed="{{ addr.isA }}" onClick="{{ addr.goA }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>주소로 추가</button><button class="{{ addr.tabB }}" aria-pressed="{{ addr.isB }}" onClick="{{ addr.goB }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>핀으로 찍기</button></div>
+    <sc-if value="{{ addr.isA }}" hint-placeholder-val="{{ true }}">
+      <div class="grp"><label class="lbl" for="a-addr">주소</label><div class="fieldrow"><input id="a-addr" class="field" type="text" placeholder="도로명 또는 지번 주소" value="{{ f.addr }}" onChange="{{ onAddr }}"><button class="ghost" style="flex:none">검색</button></div></div>
+    </sc-if>
+    <sc-if value="{{ addr.isB }}" hint-placeholder-val="{{ false }}">
+      <div class="pinhint"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span>위 지도에서 가고 싶은 곳을 길게 눌러 핀을 꽂아 주세요. 꽂은 위치의 주소가 자동으로 채워져요.</span></div>
+    </sc-if>
+    <div class="grp"><label class="lbl" for="a-name">장소 이름</label><input id="a-name" class="field" type="text" placeholder="예) 동명동 카페거리" value="{{ f.pname }}" onChange="{{ onPname }}"></div>
+    <div class="grp"><span class="lbl">카테고리</span><div class="row"><sc-for list="{{ cats }}" as="c" hint-placeholder-count="6"><button class="chip {{ c.on }}" aria-pressed="{{ c.pressed }}" onClick="{{ c.pick }}">{{ c.label }}</button></sc-for></div></div>
+    <div class="grp"><span class="lbl">얼마나 가고 싶으세요?</span><div class="row"><sc-for list="{{ pris }}" as="c" hint-placeholder-count="3"><button class="chip {{ c.on }}" aria-pressed="{{ c.pressed }}" onClick="{{ c.pick }}">{{ c.label }}</button></sc-for></div></div>
+    <sc-if value="{{ isMeal }}" hint-placeholder-val="{{ false }}">
+      <div class="grp"><span class="lbl">언제 가시게요?</span><div class="row"><sc-for list="{{ meals }}" as="c" hint-placeholder-count="3"><button class="chip {{ c.on }}" aria-pressed="{{ c.pressed }}" onClick="{{ c.pick }}">{{ c.label }}</button></sc-for></div></div>
+    </sc-if>
+    <button class="cta" onClick="{{ register }}">등록하기</button>
+  </section>
+  <section class="stack" aria-label="담은 장소">
+    <div class="hd"><h2>담은 장소 · {{ placeCount }}곳</h2><p class="hint">버튼을 눌러 바로 바꿀 수 있어요.</p></div>
+    <sc-for list="{{ plist }}" as="p" hint-placeholder-count="3">
+      <article class="glass pcard">
+        <div class="top"><span class="nm">{{ p.name }}</span><span class="tag">{{ p.catLabel }}</span><span class="st">{{ p.stay }}</span></div>
+        <div class="grp" style="gap:8px"><span class="sl">카테고리</span><div class="row"><sc-for list="{{ p.cats }}" as="c" hint-placeholder-count="6"><button class="chip sm {{ c.on }}" aria-pressed="{{ c.pressed }}" onClick="{{ c.pick }}">{{ c.label }}</button></sc-for></div></div>
+        <div class="grp" style="gap:8px"><span class="sl">우선순위</span><div class="row"><sc-for list="{{ p.pris }}" as="c" hint-placeholder-count="3"><button class="chip sm {{ c.on }}" aria-pressed="{{ c.pressed }}" onClick="{{ c.pick }}">{{ c.label }}</button></sc-for></div></div>
+        <sc-if value="{{ p.isMeal }}" hint-placeholder-val="{{ false }}"><div class="grp" style="gap:8px"><span class="sl">식사 선호</span><div class="row"><sc-for list="{{ p.meals }}" as="c" hint-placeholder-count="3"><button class="chip sm {{ c.on }}" aria-pressed="{{ c.pressed }}" onClick="{{ c.pick }}">{{ c.label }}</button></sc-for></div></div></sc-if>
+      </article>
+    </sc-for>
+  </section>
+  <div class="glass ctabar"><span class="cnt">{{ placeCount }}곳 담음</span><button class="cta" onClick="{{ goDraft }}"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg>초안 생성하기</button></div>
+</div>
+</sc-if>
+
+<sc-if value="{{ s.draft }}" hint-placeholder-val="{{ false }}">
+<div class="page">
+  <header class="hd"><h1>여행 초안</h1><p class="sub">{{ tripLabel }} · 손잡이를 끌어 순서를 바꾸고, 이동시간은 ± 로 조절해요.</p></header>
+  <div class="row" role="group" aria-label="일자 선택" style="margin:0 -2px"><sc-for list="{{ dayTabs }}" as="d" hint-placeholder-count="2"><button class="dtab {{ d.on }}" aria-pressed="{{ d.pressed }}" onClick="{{ d.pick }}"><span>{{ d.label }}</span><small>{{ d.sub }}</small></button></sc-for></div>
+  <div class="tl">
+    <sc-for list="{{ blocks }}" as="b" hint-placeholder-count="4">
+      <article class="blk {{ b.type }}" style="min-height: {{ b.h }}px">
+        <div class="bh">
+          <div class="bt"><div class="tm"><span>{{ b.time }}</span><span class="tag">{{ b.typeLabel }}</span></div><div class="bn">{{ b.name }}</div></div>
+          <button class="grab" aria-label="{{ b.name }} 순서 바꾸기"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><circle cx="9" cy="6" r="1.4"/><circle cx="15" cy="6" r="1.4"/><circle cx="9" cy="12" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="9" cy="18" r="1.4"/><circle cx="15" cy="18" r="1.4"/></svg></button>
+        </div>
+        <sc-if value="{{ b.hasTravel }}" hint-placeholder-val="{{ true }}">
+          <div class="travel"><span class="lb">예상 이동시간:</span>
+            <span class="stepper"><button aria-label="이동시간 5분 줄이기" onClick="{{ b.dec }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M5 12h14"/></svg></button><output>{{ b.tv }}분</output><button aria-label="이동시간 5분 늘리기" onClick="{{ b.inc }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M12 5v14M5 12h14"/></svg></button></span>
+            <span class="modes"><sc-for list="{{ b.modes }}" as="m" hint-placeholder-count="3"><button class="mini {{ m.on }}" aria-pressed="{{ m.pressed }}" onClick="{{ m.pick }}">{{ m.label }}</button></sc-for></span>
+          </div>
+        </sc-if>
+      </article>
+    </sc-for>
+  </div>
+  <button class="cta" onClick="{{ goShare }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M8.2 10.8l7.6-3.9M8.2 13.2l7.6 3.9"/></svg>이 일정 공유하기</button>
+</div>
+</sc-if>
+
+<sc-if value="{{ s.share }}" hint-placeholder-val="{{ false }}">
+<div class="page">
+  <header class="hd"><h1>공유</h1><p class="sub">링크나 QR코드로 같이 가는 사람에게 일정을 보여 주세요.</p></header>
+  <section class="glass card">
+    <div class="seg" role="group" aria-label="링크 종류"><button class="{{ sh.tabA }}" aria-pressed="{{ sh.isA }}" onClick="{{ sh.goA }}">보기 링크</button><button class="{{ sh.tabB }}" aria-pressed="{{ sh.isB }}" onClick="{{ sh.goB }}">편집 링크</button></div>
+    <div class="share2">
+      <div class="grp" style="gap:18px">
+        <p class="hint">{{ sh.desc }}</p>
+        <label class="lbl" for="sh-link">{{ sh.label }}</label>
+        <input id="sh-link" class="field" type="text" readonly value="{{ sh.link }}">
+        <button class="cta"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><rect x="8.5" y="8.5" width="11" height="11" rx="3"/><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></svg>링크 복사</button>
+      </div>
+      <div class="glass qrbox" style="margin:0 auto">
+        <sc-if value="{{ sh.isA }}" hint-placeholder-val="{{ true }}"><svg viewBox="0 0 200 200" width="100%" height="100%" role="img" aria-label="QR 코드 미리보기" style="display:block"><rect width="200" height="200" rx="18" fill="#E9E4E3"/><g transform="translate(0 0)"><rect x="64.5" y="0.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="80.5" y="0.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="88.5" y="0.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="96.5" y="0.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="104.5" y="0.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="112.5" y="0.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="120.5" y="0.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="64.5" y="8.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="88.5" y="8.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="128.5" y="8.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="64.5" y="16.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="72.5" y="16.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="80.5" y="16.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="96.5" y="16.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="120.5" y="16.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="64.5" y="24.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="88.5" y="24.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="96.5" y="24.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="104.5" y="24.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="112.5" y="24.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="120.5" y="24.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="128.5" y="24.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="88.5" y="32.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="112.5" y="32.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="128.5" y="32.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="64.5" y="40.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="88.5" y="40.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="112.5" y="40.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="120.5" y="40.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="64.5" y="48.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="72.5" y="48.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="88.5" y="48.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="112.5" y="48.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="120.5" y="48.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="88.5" y="56.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="112.5" y="56.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="120.5" y="56.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="128.5" y="56.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="0.5" y="64.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="32.5" y="64.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="40.5" y="64.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="64.5" y="64.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="88.5" y="64.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="96.5" y="64.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="144.5" y="64.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="160.5" y="64.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="176.5" y="64.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="184.5" y="64.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="8.5" y="72.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="40.5" y="72.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="80.5" y="72.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="96.5" y="72.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="104.5" y="72.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="112.5" y="72.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="120.5" y="72.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="128.5" y="72.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="168.5" y="72.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="184.5" y="72.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="192.5" y="72.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="8.5" y="80.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="24.5" y="80.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="32.5" y="80.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="56.5" y="80.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="64.5" y="80.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="72.5" y="80.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="120.5" y="80.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="128.5" y="80.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="144.5" y="80.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="168.5" y="80.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="176.5" y="80.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="184.5" y="80.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="192.5" y="80.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="8.5" y="88.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="24.5" y="88.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="48.5" y="88.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="64.5" y="88.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="88.5" y="88.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="104.5" y="88.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="112.5" y="88.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="128.5" y="88.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="144.5" y="88.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="152.5" y="88.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="168.5" y="88.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="176.5" y="88.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="184.5" y="88.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="0.5" y="96.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="24.5" y="96.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="32.5" y="96.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="48.5" y="96.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="88.5" y="96.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="96.5" y="96.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="104.5" y="96.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="128.5" y="96.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="168.5" y="96.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="176.5" y="96.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="192.5" y="96.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="8.5" y="104.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="24.5" y="104.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="56.5" y="104.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="72.5" y="104.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="128.5" y="104.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="184.5" y="104.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="192.5" y="104.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="0.5" y="112.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="24.5" y="112.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="32.5" y="112.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="56.5" y="112.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="64.5" y="112.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="112.5" y="112.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="120.5" y="112.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="128.5" y="112.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="136.5" y="112.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="144.5" y="112.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="168.5" y="112.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="184.5" y="112.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="192.5" y="112.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="0.5" y="120.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="8.5" y="120.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="16.5" y="120.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="24.5" y="120.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="40.5" y="120.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="56.5" y="120.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="64.5" y="120.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="72.5" y="120.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="80.5" y="120.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="88.5" y="120.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="104.5" y="120.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="120.5" y="120.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="136.5" y="120.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="152.5" y="120.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="160.5" y="120.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="32.5" y="128.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="40.5" y="128.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="48.5" y="128.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="64.5" y="128.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="72.5" y="128.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="96.5" y="128.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="104.5" y="128.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="160.5" y="128.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="168.5" y="128.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="176.5" y="128.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="184.5" y="128.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="192.5" y="128.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="64.5" y="136.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="72.5" y="136.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="80.5" y="136.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="88.5" y="136.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="120.5" y="136.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="128.5" y="136.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="152.5" y="136.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="160.5" y="136.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="168.5" y="136.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="176.5" y="136.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="72.5" y="144.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="80.5" y="144.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="96.5" y="144.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="128.5" y="144.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="136.5" y="144.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="168.5" y="144.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="176.5" y="144.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="72.5" y="152.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="96.5" y="152.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="112.5" y="152.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="120.5" y="152.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="128.5" y="152.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="136.5" y="152.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="144.5" y="152.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="152.5" y="152.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="160.5" y="152.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="168.5" y="152.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="176.5" y="152.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="184.5" y="152.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="80.5" y="160.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="88.5" y="160.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="96.5" y="160.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="104.5" y="160.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="120.5" y="160.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="136.5" y="160.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="144.5" y="160.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="160.5" y="160.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="184.5" y="160.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="80.5" y="168.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="88.5" y="168.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="104.5" y="168.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="112.5" y="168.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="120.5" y="168.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="160.5" y="168.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="192.5" y="168.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="72.5" y="176.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="80.5" y="176.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="88.5" y="176.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="104.5" y="176.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="136.5" y="176.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="176.5" y="176.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="184.5" y="176.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="192.5" y="176.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="72.5" y="184.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="104.5" y="184.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="120.5" y="184.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="128.5" y="184.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="136.5" y="184.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="144.5" y="184.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="64.5" y="192.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="96.5" y="192.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="128.5" y="192.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="136.5" y="192.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="160.5" y="192.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="184.5" y="192.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="192.5" y="192.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="0" y="0" width="56" height="56" rx="10" fill="#1E2E30"/><rect x="8" y="8" width="40" height="40" rx="6" fill="#E9E4E3"/><rect x="16" y="16" width="24" height="24" rx="4" fill="#1E2E30"/><rect x="144" y="0" width="56" height="56" rx="10" fill="#1E2E30"/><rect x="152" y="8" width="40" height="40" rx="6" fill="#E9E4E3"/><rect x="160" y="16" width="24" height="24" rx="4" fill="#1E2E30"/><rect x="0" y="144" width="56" height="56" rx="10" fill="#1E2E30"/><rect x="8" y="152" width="40" height="40" rx="6" fill="#E9E4E3"/><rect x="16" y="160" width="24" height="24" rx="4" fill="#1E2E30"/></g></svg></sc-if>
+        <sc-if value="{{ sh.isB }}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 200 200" width="100%" height="100%" role="img" aria-label="QR 코드 미리보기" style="display:block"><rect width="200" height="200" rx="18" fill="#E9E4E3"/><g transform="translate(0 0)"><rect x="64.5" y="0.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="72.5" y="0.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="96.5" y="0.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="120.5" y="0.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="64.5" y="8.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="96.5" y="8.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="64.5" y="16.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="112.5" y="16.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="128.5" y="16.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="72.5" y="24.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="104.5" y="24.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="120.5" y="24.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="64.5" y="32.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="72.5" y="32.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="80.5" y="32.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="64.5" y="40.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="88.5" y="40.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="96.5" y="40.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="104.5" y="40.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="120.5" y="40.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="128.5" y="40.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="64.5" y="48.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="96.5" y="48.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="120.5" y="48.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="72.5" y="56.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="80.5" y="56.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="88.5" y="56.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="104.5" y="56.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="112.5" y="56.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="120.5" y="56.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="128.5" y="56.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="16.5" y="64.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="24.5" y="64.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="48.5" y="64.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="144.5" y="64.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="152.5" y="64.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="176.5" y="64.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="184.5" y="64.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="192.5" y="64.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="0.5" y="72.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="32.5" y="72.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="40.5" y="72.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="56.5" y="72.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="72.5" y="72.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="80.5" y="72.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="96.5" y="72.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="128.5" y="72.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="144.5" y="72.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="152.5" y="72.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="160.5" y="72.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="176.5" y="72.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="192.5" y="72.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="8.5" y="80.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="16.5" y="80.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="24.5" y="80.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="32.5" y="80.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="40.5" y="80.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="64.5" y="80.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="72.5" y="80.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="96.5" y="80.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="104.5" y="80.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="120.5" y="80.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="128.5" y="80.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="144.5" y="80.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="168.5" y="80.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="0.5" y="88.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="8.5" y="88.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="24.5" y="88.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="72.5" y="88.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="80.5" y="88.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="104.5" y="88.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="112.5" y="88.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="144.5" y="88.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="152.5" y="88.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="160.5" y="88.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="168.5" y="88.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="176.5" y="88.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="192.5" y="88.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="0.5" y="96.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="16.5" y="96.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="32.5" y="96.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="80.5" y="96.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="88.5" y="96.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="96.5" y="96.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="120.5" y="96.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="136.5" y="96.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="144.5" y="96.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="160.5" y="96.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="168.5" y="96.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="176.5" y="96.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="184.5" y="96.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="192.5" y="96.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="0.5" y="104.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="8.5" y="104.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="16.5" y="104.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="40.5" y="104.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="56.5" y="104.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="64.5" y="104.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="72.5" y="104.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="120.5" y="104.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="136.5" y="104.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="144.5" y="104.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="176.5" y="104.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="184.5" y="104.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="8.5" y="112.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="16.5" y="112.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="32.5" y="112.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="40.5" y="112.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="56.5" y="112.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="72.5" y="112.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="160.5" y="112.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="168.5" y="112.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="16.5" y="120.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="88.5" y="120.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="104.5" y="120.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="112.5" y="120.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="120.5" y="120.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="136.5" y="120.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="152.5" y="120.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="160.5" y="120.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="176.5" y="120.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="8.5" y="128.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="24.5" y="128.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="32.5" y="128.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="40.5" y="128.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="80.5" y="128.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="96.5" y="128.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="112.5" y="128.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="120.5" y="128.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="128.5" y="128.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="160.5" y="128.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="184.5" y="128.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="192.5" y="128.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="80.5" y="136.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="112.5" y="136.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="120.5" y="136.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="136.5" y="136.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="160.5" y="136.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="80.5" y="144.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="112.5" y="144.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="152.5" y="144.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="160.5" y="144.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="80.5" y="152.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="96.5" y="152.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="112.5" y="152.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="120.5" y="152.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="136.5" y="152.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="160.5" y="152.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="176.5" y="152.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="184.5" y="152.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="72.5" y="160.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="88.5" y="160.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="96.5" y="160.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="112.5" y="160.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="152.5" y="160.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="168.5" y="160.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="184.5" y="160.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="64.5" y="168.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="112.5" y="168.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="120.5" y="168.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="144.5" y="168.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="160.5" y="168.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="168.5" y="168.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="184.5" y="168.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="192.5" y="168.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="64.5" y="176.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="80.5" y="176.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="88.5" y="176.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="112.5" y="176.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="136.5" y="176.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="152.5" y="176.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="176.5" y="176.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="184.5" y="176.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="64.5" y="184.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="80.5" y="184.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="88.5" y="184.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="104.5" y="184.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="120.5" y="184.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="136.5" y="184.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="144.5" y="184.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="152.5" y="184.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="184.5" y="184.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="192.5" y="184.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="104.5" y="192.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="120.5" y="192.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="128.5" y="192.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="144.5" y="192.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="152.5" y="192.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="168.5" y="192.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="176.5" y="192.5" width="7" height="7" rx="2.5" fill="#1E2E30"/><rect x="0" y="0" width="56" height="56" rx="10" fill="#1E2E30"/><rect x="8" y="8" width="40" height="40" rx="6" fill="#E9E4E3"/><rect x="16" y="16" width="24" height="24" rx="4" fill="#1E2E30"/><rect x="144" y="0" width="56" height="56" rx="10" fill="#1E2E30"/><rect x="152" y="8" width="40" height="40" rx="6" fill="#E9E4E3"/><rect x="160" y="16" width="24" height="24" rx="4" fill="#1E2E30"/><rect x="0" y="144" width="56" height="56" rx="10" fill="#1E2E30"/><rect x="8" y="152" width="40" height="40" rx="6" fill="#E9E4E3"/><rect x="16" y="160" width="24" height="24" rx="4" fill="#1E2E30"/></g></svg></sc-if>
+      </div>
+    </div>
+  </section>
+</div>
+</sc-if>
+
+<sc-if value="{{ s.today }}" hint-placeholder-val="{{ false }}">
+<div class="page">
+  <header class="hd"><h1>오늘</h1><p class="sub">12월 12일 (토) · 1일차</p></header>
+  <section class="hero glass" aria-label="다음 장소까지 남은 시간">
+    <span class="hint" style="font-weight:700">다음 장소까지</span>
+    <span class="big">1시간 12분</span>
+    <div class="bar" role="img" aria-label="오늘 일정 40퍼센트 진행"><i style="width:40%"></i></div>
+    <span style="font-size:15px;font-weight:700">13:10 도착 · 양림동 역사문화마을</span>
+  </section>
+  <section class="tl" aria-label="오늘 일정">
+    <div class="glass tcard done"><span class="dot"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span><b>국립아시아문화전당</b><span class="d">09:00 – 11:30 · 전시</span></span></div>
+    <div class="glass tcard now"><span class="dot"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="m4 11 16-7-7 16-2.2-6.8z"/></svg></span><span><b>송정 떡갈비 거리</b><span class="d">11:52 – 12:52 · 점심 · 지금</span></span></div>
+    <div class="glass tcard"><span class="dot"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span><span><b>양림동 역사문화마을</b><span class="d">13:10 – 15:40 · 이동 18분 (버스)</span></span></div>
+    <div class="glass tcard"><span class="dot"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span><span><b>동명동 카페거리</b><span class="d">15:52 – 16:52 · 휴식 · 이동 12분 (택시)</span></span></div>
+    <div class="glass tcard"><span class="dot"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span><span><b>대인시장</b><span class="d">17:00 – 18:30 · 저녁 · 이동 8분 (도보)</span></span></div>
+  </section>
+</div>
+</sc-if>
+  </main>
+  
+  <nav class="glass tabbar" aria-label="하단 메뉴">
+    <button class="tab {{ navSettings.cls }}" onClick="{{ navSettings.go }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></svg>설정</button>
+    <button class="tab {{ navPlaces.cls }}" onClick="{{ navPlaces.go }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>장소</button>
+    <button class="tab {{ navDraft.cls }}" onClick="{{ navDraft.go }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg>초안</button>
+    <button class="tab {{ navShare.cls }}" onClick="{{ navShare.go }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M8.2 10.8l7.6-3.9M8.2 13.2l7.6 3.9"/></svg>공유</button>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      screen: 'share', dur: 1, pace: 1, st: 2, en: 3, dateOpen: false, addTab: 0,
+      title: '광주 겨울 미식 여행', d1: '2026-12-12', d2: '2026-12-13', addr: '', pname: '',
+      cat: 0, pri: 1, meal: 2, dayTab: 0, shareTab: 0, tm: {}, md: {},
+      places: [
+        { name: '국립아시아문화전당', cat: 1, pri: 0, meal: 2 },
+        { name: '양림동 역사문화마을', cat: 0, pri: 1, meal: 2 },
+        { name: '송정 떡갈비 거리', cat: 2, pri: 1, meal: 0 },
+        { name: '무등산 국립공원', cat: 0, pri: 2, meal: 2 },
+        { name: '동명동 카페거리', cat: 3, pri: 2, meal: 2 }
+      ]
+    };
+  }
+  renderVals() {
+    const s = this.state;
+    const go = (screen) => () => this.setState({ screen });
+    const CATS = ['관광지', '전시', '식당', '카페', '쇼핑', '숙소'];
+    const PRIS = ['꼭 가야해요', '가고 싶어요', '시간 되면요'];
+    const MEALS = ['점심', '저녁', '아무때나'];
+    const DURS = ['당일치기', '1박 2일', '2박 3일', '3박 4일'];
+    const PACES = ['여유', '보통', '빡빡'];
+    const PACE_HINT = ['하루 3곳 안팎으로, 쉬는 시간을 넉넉히 넣어요.', '하루 4~5곳, 이동과 휴식을 균형 있게 짜요.', '하루 6곳까지, 빈틈없이 꽉 채워요.'];
+    const STARTS = ['07:00', '08:00', '09:00', '10:00', '11:00'];
+    const ENDS = ['18:00', '19:00', '20:00', '21:00', '22:00'];
+    const STAY = [120, 90, 60, 45, 60, 0];
+    const WD = ['일', '월', '화', '수', '목', '금', '토'];
+    const grp = (list, cur, key) => list.map((label, i) => ({ label, on: cur === i ? 'on' : '', pressed: cur === i, pick: () => this.setState({ [key]: i }) }));
+    const dayDate = (off) => { const d = new Date(s.d1 + 'T00:00:00'); d.setDate(d.getDate() + off); return d; };
+    const fmt = (m) => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+    const days = s.dur + 1;
+    const dayIdx = Math.min(s.dayTab, days - 1);
+    const d0 = dayDate(0);
+
+    const places = s.places.map((p, pi) => {
+      const upd = (k, v) => () => this.setState({ places: s.places.map((q, qi) => (qi === pi ? Object.assign({}, q, { [k]: v }) : q)) });
+      const g = (list, cur, k) => list.map((label, i) => ({ label, on: cur === i ? 'on' : '', pressed: cur === i, pick: upd(k, i) }));
+      return { name: p.name, catLabel: CATS[p.cat], stay: p.cat === 5 ? '숙박' : '체류 ' + STAY[p.cat] + '분', isMeal: p.cat === 2, cats: g(CATS, p.cat, 'cat'), pris: g(PRIS, p.pri, 'pri'), meals: g(MEALS, p.meal, 'meal') };
+    });
+
+    const DAYS = [
+      [['국립아시아문화전당', 'place', 150, 0, '도보'], ['송정 떡갈비 거리', 'meal', 60, 22, '택시'], ['양림동 역사문화마을', 'place', 150, 18, '버스'], ['동명동 카페거리', 'rest', 60, 12, '택시'], ['대인시장', 'meal', 90, 8, '도보']],
+      [['무등산 국립공원', 'place', 210, 0, '택시'], ['오리탕 거리', 'meal', 60, 25, '택시'], ['광주비엔날레 전시관', 'place', 120, 20, '버스'], ['양동시장', 'meal', 60, 15, '버스']],
+      [['펭귄마을', 'place', 120, 0, '도보'], ['1913송정역시장', 'meal', 60, 20, '버스'], ['광주호 호수생태원', 'place', 120, 25, '택시']],
+      [['무각사', 'place', 90, 0, '택시'], ['충장로 카페', 'rest', 60, 15, '버스']]
+    ];
+    const TYPE = { place: '장소', meal: '식사', rest: '휴식' };
+    let cur = 7 * 60 + s.st * 60;
+    const blocks = DAYS[dayIdx].map((b, i) => {
+      const id = dayIdx + '-' + i;
+      const tv = s.tm[id] !== undefined ? s.tm[id] : b[3];
+      const mode = s.md[id] || b[4];
+      const start = cur + (i > 0 ? tv : 0);
+      cur = start + b[2];
+      return {
+        name: b[0], type: b[1], typeLabel: TYPE[b[1]], time: fmt(start) + ' – ' + fmt(cur) + ' · ' + b[2] + '분',
+        h: Math.max(i > 0 ? 152 : 96, b[2] * 1.6), hasTravel: i > 0, tv,
+        dec: () => this.setState({ tm: Object.assign({}, s.tm, { [id]: Math.max(0, tv - 5) }) }),
+        inc: () => this.setState({ tm: Object.assign({}, s.tm, { [id]: Math.min(90, tv + 5) }) }),
+        modes: ['도보', '택시', '버스'].map((l) => ({ label: l, on: mode === l ? 'on' : '', pressed: mode === l, pick: () => this.setState({ md: Object.assign({}, s.md, { [id]: l }) }) }))
+      };
+    });
+
+    const dayTabs = Array.from({ length: days }, (_, i) => {
+      const d = dayDate(i);
+      return { label: (i + 1) + '일차', sub: (d.getMonth() + 1) + '/' + d.getDate(), on: dayIdx === i ? 'on' : '', pressed: dayIdx === i, pick: () => this.setState({ dayTab: i }) };
+    });
+
+    const nv = (k) => ({ cls: s.screen === k ? 'on' : '', go: go(k) });
+    return {
+      s: { home: s.screen === 'home', settings: s.screen === 'settings', places: s.screen === 'places', draft: s.screen === 'draft', share: s.screen === 'share', today: s.screen === 'today', dateOpen: s.dateOpen },
+      f: { title: s.title, d1: s.d1, d2: s.d2, addr: s.addr, pname: s.pname },
+      onTitle: (e) => this.setState({ title: e.target.value }),
+      onD1: (e) => this.setState({ d1: e.target.value }),
+      onD2: (e) => this.setState({ d2: e.target.value }),
+      onAddr: (e) => this.setState({ addr: e.target.value }),
+      onPname: (e) => this.setState({ pname: e.target.value }),
+      goHome: go('home'), goSettings: go('settings'), goPlaces: go('places'), goDraft: go('draft'), goShare: go('share'), goToday: go('today'),
+      navSettings: nv('settings'), navPlaces: nv('places'), navDraft: nv('draft'), navShare: nv('share'),
+      todayCls: s.screen === 'today' ? 'on' : '',
+      trips: [
+        { title: '광주 겨울 미식 여행', dates: '2026.12.12 – 12.13 · 1박 2일', pace: '보통', open: go('settings') },
+        { title: '양림동 당일 산책', dates: '2026.12.20 · 당일치기', pace: '여유', open: go('settings') },
+        { title: '무등산 가족 여행', dates: '2027.01.09 – 01.11 · 2박 3일', pace: '빡빡', open: go('settings') }
+      ],
+      durs: grp(DURS, s.dur, 'dur'),
+      paces: grp(PACES, s.pace, 'pace'),
+      paceHint: PACE_HINT[s.pace],
+      starts: grp(STARTS, s.st, 'st'), ends: grp(ENDS, s.en, 'en'),
+      stLabel: STARTS[s.st], enLabel: ENDS[s.en],
+      tripLabel: s.dur === 0 ? '당일치기 일정' : s.dur + '박 ' + days + '일 일정',
+      tripSub: (d0.getMonth() + 1) + '월 ' + d0.getDate() + '일 (' + WD[d0.getDay()] + ') 출발',
+      toggleDate: () => this.setState({ dateOpen: !s.dateOpen }),
+      addr: { isA: s.addTab === 0, isB: s.addTab === 1, tabA: s.addTab === 0 ? 'on' : '', tabB: s.addTab === 1 ? 'on' : '', goA: () => this.setState({ addTab: 0 }), goB: () => this.setState({ addTab: 1 }) },
+      cats: grp(CATS, s.cat, 'cat'), pris: grp(PRIS, s.pri, 'pri'), meals: grp(MEALS, s.meal, 'meal'),
+      isMeal: s.cat === 2,
+      register: () => { if (!s.pname.trim()) return; this.setState({ places: s.places.concat([{ name: s.pname.trim(), cat: s.cat, pri: s.pri, meal: s.meal }]), pname: '', addr: '' }); },
+      plist: places, placeCount: s.places.length,
+      dayTabs, blocks,
+      sh: {
+        isA: s.shareTab === 0, isB: s.shareTab === 1, tabA: s.shareTab === 0 ? 'on' : '', tabB: s.shareTab === 1 ? 'on' : '',
+        goA: () => this.setState({ shareTab: 0 }), goB: () => this.setState({ shareTab: 1 }),
+        label: s.shareTab === 0 ? '보기 링크' : '편집 링크',
+        desc: s.shareTab === 0 ? '받은 사람은 일정을 볼 수만 있어요.' : '받은 사람도 장소와 순서를 함께 고칠 수 있어요.',
+        link: s.shareTab === 0 ? 'waya.app/v/gj-sample' : 'waya.app/e/gj-sample'
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

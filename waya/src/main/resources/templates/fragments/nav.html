@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="appbar(title, backHref)" class="app-bar">
+  <a th:if="${backHref}" th:href="${backHref}" class="app-bar__back">‹ 뒤로</a>
+  <span th:unless="${backHref}" style="width:40px"></span>
+  <span class="app-bar__title" th:text="${title}">Waya</span>
+  <span style="width:40px"></span>
+</div>
+</body>
+</html>

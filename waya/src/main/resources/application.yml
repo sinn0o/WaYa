@@ -1,0 +1,46 @@
+spring:
+  application:
+    name: waya
+  datasource:
+    # 기본값은 docker-compose.yml의 로컬 전용 개발 DB와 맞춘 것 — 배포 시에는 커밋된 값을 바꾸지
+    # 말고 DB_URL/DB_USERNAME/DB_PASSWORD 환경변수로 실제 운영 DB 정보를 넘겨서 덮어쓴다.
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/waya}
+    username: ${DB_USERNAME:waya}
+    password: ${DB_PASSWORD:waya}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        format_sql: true
+  thymeleaf:
+    cache: false
+
+server:
+  port: 8080
+
+# All external API keys default to blank so the app boots and runs with no keys configured.
+# Set via environment variables when available; never commit real values here.
+juso:
+  api:
+    key: ${JUSO_API_KEY:}
+    coord-key: ${JUSO_COORD_API_KEY:}
+    base-url: https://business.juso.go.kr/addrlink/addrLinkApi.do
+    coord-url: https://business.juso.go.kr/addrlink/addrCoordApi.do
+    source-epsg: EPSG:5179
+
+tourapi:
+  service:
+    key: ${TOURAPI_SERVICE_KEY:}
+  base-url: http://apis.data.go.kr/B551011/KorService2
+  area-code: "5"
+
+kakao:
+  map:
+    appkey: ${KAKAO_MAP_APPKEY:}
+
+app:
+  ingestion:
+    enabled: false
+    max-rows-per-file: 200
+    throttle-ms: 200

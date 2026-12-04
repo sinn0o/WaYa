@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>오늘 · Waya</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" th:href="@{/css/app.css}"/>
+</head>
+<body>
+<div class="app" style="font-family:'Noto Sans KR',system-ui,sans-serif;color:#1E2E30;">
+  <aside th:replace="~{fragments/app-shell :: sidebar('today')}"></aside>
+  <main class="main">
+    <header th:replace="~{fragments/app-shell :: mbar('today')}"></header>
+
+    <div class="page">
+      <header class="hd"><h1>오늘</h1><p class="sub" id="today-date"></p></header>
+
+      <section class="hero glass" aria-label="다음 장소까지 남은 시간" id="hero">
+        <span class="hint" style="font-weight:700">불러오는 중…</span>
+      </section>
+
+      <section class="tl" aria-label="오늘 일정" id="timeline"></section>
+    </div>
+  </main>
+  <nav th:replace="~{fragments/app-shell :: tabbar('today')}"></nav>
+</div>
+
+<script th:src="@{/js/api-client.js}"></script>
+<script th:inline="javascript">
+  const token = /*[[${token}]]*/ "";
+
+  function typeLabel(type) { return {PLACE: "장소", MEAL_SLOT: "식사", REST: "휴식", ACCOMMODATION: "숙소"}[type] || type; }
+  function moveLabel(mode) { return {WALK: "도보", TRANSIT: "버스", TAXI: "택시"}[mode] || mode; }
+  function toDate(hhmmss) {
+    if (!hhmmss) return null;
+    const [h, m] = hhmmss.split(":").map(Number);
+    const d = new Date();
+    d.setHours(h, m, 0, 0);
+    return d;
+  }
+  function fmt(d) { return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
+
+  function groupBlocks(blocks) {
+    const groups = [];
+    let pendingMove = null;
+    blocks.forEach((b) => {
+      if (b.type === "MOVE") { pendingMove = b; return; }
+      groups.push({primary: b, move: pendingMove});
+      pendingMove = null;
+    });
+    return groups;
+  }
+
+  (async () => {
+    const today = new Date();
+    const WD = ["일", "월", "화", "수", "목", "금", "토"];
+    document.getElementById("today-date").textContent = `${today.getMonth() + 1}월 ${today.getDate()}일 (${WD[today.getDay()]})`;
+
+    let blocks = [];
+    try {
+      blocks = await ApiClient.get(`/api/trips/${token}/today`);
+    } catch (e) {
+      document.getElementById("hero").innerHTML = '<span class="hint">오늘 일정을 불러오지 못했습니다.</span>';
+      return;
+    }
+
+    if (blocks.length === 0) {
+      document.getElementById("hero").innerHTML = '<span class="hint" style="font-weight:700">오늘은 일정이 없어요.</span>';
+      document.getElementById("timeline").innerHTML = "";
+      return;
+    }
+
+    const groups = groupBlocks(blocks);
+    const now = new Date();
+
+    const next = groups.find((g) => toDate(g.primary.startTime) > now);
+    const hero = document.getElementById("hero");
+    if (next) {
+      const diffMin = Math.max(0, Math.round((toDate(next.primary.startTime) - now) / 60000));
+      const first = toDate(groups[0].primary.startTime);
+      const last = toDate(groups[groups.length - 1].primary.endTime);
+      const pct = Math.min(100, Math.max(0, Math.round((now - first) / (last - first) * 100)));
+      hero.innerHTML = `
+        <span class="hint" style="font-weight:700">다음 장소까지</span>
+        <span class="big">${diffMin >= 60 ? Math.floor(diffMin / 60) + "시간 " + (diffMin % 60) + "분" : diffMin + "분"}</span>
+        <div class="bar" role="img" aria-label="오늘 일정 ${pct}퍼센트 진행"><i style="width:${pct}%"></i></div>
+        <span style="font-size:15px;font-weight:700">${fmt(toDate(next.primary.startTime))} 도착 · ${next.primary.placeName || typeLabel(next.primary.type)}</span>
+      `;
+    } else {
+      hero.innerHTML = '<span class="hint" style="font-weight:700">오늘 일정이 모두 끝났어요.</span>';
+    }
+
+    document.getElementById("timeline").innerHTML = groups.map((g, i) => {
+      const b = g.primary;
+      const start = toDate(b.startTime);
+      const end = toDate(b.endTime);
+      const isDone = end < now;
+      const isNow = start <= now && now <= end;
+      const name = b.placeName || (b.type === "MEAL_SLOT" ? "현지에서 고르기" : "휴식");
+      const travel = g.move ? ` · 이동 ${g.move.minutes}분 (${moveLabel(g.move.moveMode)})` : "";
+      const icon = isDone
+          ? '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>'
+          : isNow
+              ? '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="m4 11 16-7-7 16-2.2-6.8z"/></svg>'
+              : '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>';
+      return `
+        <div class="glass tcard ${isDone ? "done" : ""} ${isNow ? "now" : ""}">
+          <span class="dot">${icon}</span>
+          <span><b>${name}</b><span class="d">${fmt(start)} – ${fmt(end)} · ${typeLabel(b.type)}${isNow ? " · 지금" : ""}${travel}</span></span>
+        </div>`;
+    }).join("");
+  })();
+</script>
+</body>
+</html>

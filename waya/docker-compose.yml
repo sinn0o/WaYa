@@ -1,0 +1,16 @@
+# Local development only. Do not reuse these credentials for any shared/production environment.
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: waya-postgres
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: waya
+      POSTGRES_USER: waya
+      POSTGRES_PASSWORD: waya
+    volumes:
+      - waya_pgdata:/var/lib/postgresql/data
+
+volumes:
+  waya_pgdata:

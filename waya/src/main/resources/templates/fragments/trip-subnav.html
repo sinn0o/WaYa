@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- 데스크톱: 좁고 긴 세로 사이드바 / 모바일: 하단 탭바. 둘 다 토큰 없는(/settings 등) 쿠키 기반 경로로 연결. -->
+<th:block th:fragment="subnav(token, active)">
+  <nav class="sidebar-nav">
+    <a th:href="@{/settings}" th:classappend="${active == 'settings'} ? 'is-active' : ''">⚙️ 설정</a>
+    <a th:href="@{/places}" th:classappend="${active == 'places'} ? 'is-active' : ''">📍 장소</a>
+    <a th:href="@{/draft}" th:classappend="${active == 'draft'} ? 'is-active' : ''">🗓️ 초안</a>
+    <a th:href="@{/share}" th:classappend="${active == 'share'} ? 'is-active' : ''">🔗 공유</a>
+  </nav>
+  <nav class="bottom-tabbar">
+    <a th:href="@{/settings}" th:classappend="${active == 'settings'} ? 'is-active' : ''">설정</a>
+    <a th:href="@{/places}" th:classappend="${active == 'places'} ? 'is-active' : ''">장소</a>
+    <a th:href="@{/draft}" th:classappend="${active == 'draft'} ? 'is-active' : ''">초안</a>
+    <a th:href="@{/share}" th:classappend="${active == 'share'} ? 'is-active' : ''">공유</a>
+  </nav>
+</th:block>
+</body>
+</html>

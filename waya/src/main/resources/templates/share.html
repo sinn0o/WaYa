@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>공유 · Waya</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" th:href="@{/css/app.css}"/>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+<div class="app" style="font-family:'Noto Sans KR',system-ui,sans-serif;color:#1E2E30;">
+  <aside th:replace="~{fragments/app-shell :: sidebar('share')}"></aside>
+  <main class="main">
+    <header th:replace="~{fragments/app-shell :: mbar('share')}"></header>
+
+    <div class="page">
+      <header class="hd"><h1>공유</h1><p class="sub">링크나 QR코드로 같이 가는 사람에게 일정을 보여 주세요.</p></header>
+      <section class="glass card">
+        <div class="seg" role="group" aria-label="링크 종류">
+          <button type="button" class="on" id="tab-view">보기 링크</button>
+          <button type="button" id="tab-edit">편집 링크</button>
+        </div>
+        <div class="share2">
+          <div class="grp" style="gap:18px">
+            <p class="hint" id="link-desc">받은 사람은 일정을 볼 수만 있어요.</p>
+            <label class="lbl" for="sh-link" id="link-label">보기 링크</label>
+            <input id="sh-link" class="field" type="text" readonly>
+            <button type="button" class="cta" id="copy-btn"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><rect x="8.5" y="8.5" width="11" height="11" rx="3"/><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></svg>링크 복사</button>
+          </div>
+          <div class="glass qrbox" style="margin:0 auto" id="qr"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+  <nav th:replace="~{fragments/app-shell :: tabbar('share')}"></nav>
+</div>
+
+<script th:src="@{/js/api-client.js}"></script>
+<script th:inline="javascript">
+  const token = /*[[${token}]]*/ "";
+  let trip = null;
+  let tab = "view";
+
+  (async () => {
+    trip = await ApiClient.get(`/api/trips/${token}`);
+    render();
+  })();
+
+  document.getElementById("tab-view").addEventListener("click", () => { tab = "view"; render(); });
+  document.getElementById("tab-edit").addEventListener("click", () => { tab = "edit"; render(); });
+  document.getElementById("copy-btn").addEventListener("click", () => {
+    navigator.clipboard.writeText(document.getElementById("sh-link").value).then(() => alert("링크를 복사했습니다."));
+  });
+
+  function render() {
+    document.getElementById("tab-view").classList.toggle("on", tab === "view");
+    document.getElementById("tab-edit").classList.toggle("on", tab === "edit");
+
+    const viewUrl = trip.editable ? (location.origin + "/t/" + trip.viewToken) : (location.origin + "/t/" + token);
+    const editUrl = trip.editable ? (location.origin + "/e/" + token) : null;
+
+    if (tab === "view") {
+      document.getElementById("link-desc").textContent = "받은 사람은 일정을 볼 수만 있어요.";
+      document.getElementById("link-label").textContent = "보기 링크";
+      document.getElementById("sh-link").value = viewUrl;
+    } else {
+      document.getElementById("link-desc").textContent = editUrl ? "받은 사람도 장소와 순서를 함께 고칠 수 있어요." : "편집 권한이 없는 링크입니다.";
+      document.getElementById("link-label").textContent = "편집 링크";
+      document.getElementById("sh-link").value = editUrl || "";
+    }
+
+    const qrEl = document.getElementById("qr");
+    qrEl.innerHTML = "";
+    if (typeof QRCode !== "undefined") {
+      new QRCode(qrEl, {text: tab === "view" ? viewUrl : (editUrl || viewUrl), width: 176, height: 176});
+    }
+  }
+</script>
+</body>
+</html>

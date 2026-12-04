@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>여행 설정 · Waya</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" th:href="@{/css/app.css}"/>
+</head>
+<body>
+<div class="app" style="font-family:'Noto Sans KR',system-ui,sans-serif;color:#1E2E30;">
+  <aside th:replace="~{fragments/app-shell :: sidebar('settings')}"></aside>
+  <main class="main">
+    <header th:replace="~{fragments/app-shell :: mbar('settings')}"></header>
+
+    <div class="page set" id="settings-page">
+      <header class="hd"><h1>여행 설정</h1><p class="sub">몇 가지만 알려주시면 하루 일정의 틀을 잡아 드려요.</p></header>
+      <section class="glass card" id="settings-card">
+        <p class="hint">불러오는 중…</p>
+      </section>
+    </div>
+  </main>
+  <nav th:replace="~{fragments/app-shell :: tabbar('settings')}"></nav>
+</div>
+
+<script th:src="@{/js/api-client.js}"></script>
+<script th:inline="javascript">
+  const token = /*[[${token}]]*/ "";
+  let trip = null;
+
+  const DURATIONS = [
+    {nights: 0, label: "당일치기"},
+    {nights: 1, label: "1박 2일"},
+    {nights: 2, label: "2박 3일"},
+    {nights: 3, label: "3박 4일"},
+  ];
+  const STARTS = ["07:00", "08:00", "09:00", "10:00", "11:00"];
+  const ENDS = ["18:00", "19:00", "20:00", "21:00", "22:00"];
+  const PACE_HINT = {
+    RELAXED: "하루 3곳 안팎으로, 쉬는 시간을 넉넉히 넣어요.",
+    NORMAL: "하루 4~5곳, 이동과 휴식을 균형 있게 짜요.",
+    PACKED: "하루 6곳까지, 빈틈없이 꽉 채워요.",
+  };
+
+  async function load() {
+    trip = await ApiClient.get(`/api/trips/${token}`);
+    renderForm();
+  }
+
+  function nightsOf(t) {
+    return Math.round((new Date(t.endDate) - new Date(t.startDate)) / 86400000);
+  }
+
+  function renderForm() {
+    const card = document.getElementById("settings-card");
+    const currentNights = nightsOf(trip);
+    card.innerHTML = `
+      <div class="grp"><label class="lbl" for="s-title">여행 제목</label><input id="s-title" class="field" type="text" value="${trip.title}"/></div>
+      <div class="grp"><label class="lbl" for="s-d1">여행 시작일</label><input id="s-d1" class="field" type="date" value="${trip.startDate}"/></div>
+      <div class="grp"><span class="lbl">며칠 동안 다녀오세요?</span><div class="row durs" id="dur-row"></div></div>
+      <div class="grp">
+        <span class="lbl">하루 활동 시간</span>
+        <p class="hint">하루를 <b id="st-label">${trip.dayStartTime}</b> 에 시작해서 <b id="en-label">${trip.dayEndTime}</b> 에 마무리해요.</p>
+        <span class="hint" style="font-weight:700">시작</span><div class="row" id="start-row"></div>
+        <span class="hint" style="font-weight:700">끝</span><div class="row" id="end-row"></div>
+      </div>
+      <div class="grp"><span class="lbl">여행 페이스는 어느 쪽이세요?</span><div class="paces" id="pace-row"></div><p class="hint" id="pace-hint"></p></div>
+      ${trip.editable ? '<button id="save-btn" class="cta">장소 담으러 가기</button>'
+          : '<p class="hint">보기 전용 링크입니다. 수정하려면 편집 링크를 사용하세요.</p>'}
+    `;
+
+    renderChoiceGroup("dur-row", "circ", DURATIONS.map(d => ({value: String(d.nights), label: d.label})), String(currentNights));
+    renderChoiceGroup("start-row", "chip", STARTS.map(v => ({value: v, label: v})), trip.dayStartTime.slice(0, 5), (v) => {
+      document.getElementById("st-label").textContent = v;
+    });
+    renderChoiceGroup("end-row", "chip", ENDS.map(v => ({value: v, label: v})), trip.dayEndTime.slice(0, 5), (v) => {
+      document.getElementById("en-label").textContent = v;
+    });
+    renderChoiceGroup("pace-row", "chip", [
+      {value: "RELAXED", label: "여유"}, {value: "NORMAL", label: "보통"}, {value: "PACKED", label: "빡빡"},
+    ], trip.pace, (v) => {
+      document.getElementById("pace-hint").textContent = PACE_HINT[v];
+    });
+    document.getElementById("pace-hint").textContent = PACE_HINT[trip.pace];
+
+    const saveBtn = document.getElementById("save-btn");
+    if (saveBtn) {
+      saveBtn.addEventListener("click", save);
+    }
+  }
+
+  function renderChoiceGroup(containerId, btnClass, options, selectedValue, onChange) {
+    const el = document.getElementById(containerId);
+    el.innerHTML = options.map((o) => `<button type="button" class="${btnClass} choice ${o.value === selectedValue ? "on" : ""}" data-value="${o.value}">${o.label}</button>`).join("");
+    el.querySelectorAll(".choice").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        el.querySelectorAll(".choice").forEach((b) => b.classList.remove("on"));
+        btn.classList.add("on");
+        if (onChange) onChange(btn.dataset.value);
+      });
+    });
+  }
+
+  function selectedValueOf(containerId) {
+    const el = document.querySelector(`#${containerId} .choice.on`);
+    return el ? el.dataset.value : null;
+  }
+
+  async function save() {
+    const nights = parseInt(selectedValueOf("dur-row"), 10);
+    const start = document.getElementById("s-d1").value;
+    const end = new Date(start);
+    end.setDate(end.getDate() + nights);
+    try {
+      trip = await ApiClient.patch(`/api/trips/${token}`, {
+        title: document.getElementById("s-title").value,
+        startDate: start,
+        endDate: end.toISOString().slice(0, 10),
+        dayStartTime: selectedValueOf("start-row"),
+        dayEndTime: selectedValueOf("end-row"),
+        pace: selectedValueOf("pace-row"),
+        expectedVersion: trip.version,
+      });
+      location.href = "/places";
+    } catch (e) {
+      alert("저장하지 못했습니다: " + e.message);
+    }
+  }
+
+  load();
+</script>
+</body>
+</html>

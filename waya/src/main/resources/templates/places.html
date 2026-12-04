@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>장소 담기 · Waya</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" th:href="@{/css/app.css}"/>
+  <script th:if="${kakaoAppKey != null and !kakaoAppKey.isBlank()}"
+          th:src="'https://dapi.kakao.com/v2/maps/sdk.js?appkey=' + ${kakaoAppKey} + '&libraries=services&autoload=false'"></script>
+</head>
+<body>
+<div class="app" style="font-family:'Noto Sans KR',system-ui,sans-serif;color:#1E2E30;">
+  <aside th:replace="~{fragments/app-shell :: sidebar('places')}"></aside>
+  <main class="main">
+    <header th:replace="~{fragments/app-shell :: mbar('places')}"></header>
+
+    <div class="page">
+      <div class="tripbar-wrap">
+        <button type="button" class="glass tripbar" id="tripbar-toggle">
+          <span class="cal"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><rect x="3.5" y="5" width="17" height="15.5" rx="4"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg></span>
+          <span class="tx"><b id="trip-label">불러오는 중…</b><small id="trip-sub">눌러서 날짜 바꾸기</small></span>
+          <span class="dn"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="m6 9 6 6 6-6"/></svg></span>
+        </button>
+        <section class="glass card" id="date-editor" style="display:none;">
+          <div class="grp"><label class="lbl" for="d-start">여행 시작일</label><input id="d-start" class="field" type="date"/></div>
+          <div class="grp"><span class="lbl">며칠 동안 다녀오세요?</span><div class="row" id="d-dur-row"></div></div>
+          <button type="button" class="ghost" id="d-save-btn" style="margin-top:10px;">날짜 저장</button>
+        </section>
+      </div>
+
+      <section class="glass map" aria-label="지도">
+        <div id="map" style="width:100%;height:100%;"></div>
+        <div class="warning-banner" id="no-kakao-banner" style="display:none;position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;">
+          카카오맵 API 키가 설정되지 않아 지도가 표시되지 않습니다. 주소 입력으로 장소를 담을 수 있어요.
+        </div>
+        <div class="glass zm"><button id="zoom-in-btn" aria-label="지도 확대"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M12 5v14M5 12h14"/></svg></button><button id="zoom-out-btn" aria-label="지도 축소"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M5 12h14"/></svg></button></div>
+        <div class="glass lab" id="map-label">카카오맵</div>
+      </section>
+
+      <section class="glass card" aria-label="나만의 장소 추가">
+        <h2>나만의 장소 추가</h2>
+        <div class="seg" role="group" aria-label="추가 방법">
+          <button type="button" class="on" id="tab-address"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>주소로 추가</button>
+          <button type="button" id="tab-pin"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>핀으로 찍기</button>
+        </div>
+
+        <div id="address-panel">
+          <div class="grp"><label class="lbl" for="a-addr">주소</label><div class="fieldrow"><input id="a-addr" class="field" type="text" placeholder="도로명 또는 지번 주소"><button type="button" class="ghost" id="geocode-btn" style="flex:none">검색</button></div><p class="hint" id="geocode-result"></p></div>
+        </div>
+        <div id="pin-panel" style="display:none;">
+          <div class="pinhint"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span>위 지도에서 가고 싶은 곳을 눌러 핀을 꽂아 주세요.</span></div>
+        </div>
+
+        <div class="grp"><label class="lbl" for="p-name">장소 이름</label><input id="p-name" class="field" type="text" placeholder="예) 동명동 카페거리"></div>
+        <div class="grp" style="gap:8px"><span class="sl">카테고리</span><div class="row" id="cat-row"></div></div>
+        <div class="grp" id="pri-block" style="gap:8px"><span class="sl">얼마나 가고 싶으세요?</span><div class="row" id="pri-row"></div></div>
+        <div class="grp" id="meal-block" style="gap:8px;display:none;"><span class="sl">언제 가시게요?</span><div class="row" id="meal-row"></div></div>
+        <button type="button" class="cta" id="register-btn">등록하기</button>
+      </section>
+
+      <section class="stack" aria-label="담은 장소">
+        <div class="hd"><h2 id="place-count-title">담은 장소</h2><p class="hint">버튼을 눌러 바로 바꿀 수 있어요.</p></div>
+        <div id="trip-places"></div>
+      </section>
+
+      <div class="glass ctabar">
+        <span class="cnt" id="ctabar-count">0곳 담음</span>
+        <button type="button" class="cta" id="generate-draft-btn"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg>초안 생성하기</button>
+      </div>
+    </div>
+  </main>
+  <nav th:replace="~{fragments/app-shell :: tabbar('places')}"></nav>
+</div>
+
+<div id="skeleton-overlay" style="display:none; position:fixed; inset:0; z-index:50; background:#FAFAFA; padding:28px 32px 28px 228px;">
+  <div style="max-width:840px;margin:0 auto;">
+    <div class="row dtabs2" style="margin-bottom:20px;"><div class="skel" style="width:96px;height:60px;border-radius:30px;"></div></div>
+    <div class="dwrap">
+      <div class="skel" style="height:700px;border-radius:26px;"></div>
+      <div class="stack">
+        <div class="skel" style="height:260px;border-radius:26px;"></div>
+        <div class="skel" style="height:56px;border-radius:16px;"></div>
+        <div class="skel" style="height:56px;border-radius:16px;"></div>
+        <div class="skel" style="height:56px;border-radius:16px;"></div>
+        <div class="skel" style="height:56px;border-radius:16px;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script th:src="@{/js/api-client.js}"></script>
+<script th:src="@{/js/map/kakao-loader.js}"></script>
+<script th:inline="javascript">
+  const token = /*[[${token}]]*/ "";
+  let map = null;
+  let pendingPin = null;
+  let pinMarker = null;
+  let placeMarkers = [];
+  let geocoded = null;
+  let tripPlaces = [];
+  let tripVersion = null;
+  let tripInfo = null;
+  let openStayId = null;
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+  }
+
+  const CATEGORIES = [
+    {value: "TOURIST_SPOT", label: "관광지"}, {value: "EXHIBITION", label: "전시"},
+    {value: "RESTAURANT", label: "식당"}, {value: "CAFE", label: "카페"},
+    {value: "SHOPPING", label: "쇼핑"}, {value: "ACCOMMODATION", label: "숙소"},
+  ];
+  const PRIORITIES = [
+    {value: "REQUIRED", label: "꼭 가야해요"}, {value: "WANT", label: "가고 싶어요"}, {value: "IF_TIME", label: "시간 되면요"},
+  ];
+  const MEALS = [
+    {value: "LUNCH", label: "점심"}, {value: "DINNER", label: "저녁"}, {value: "EITHER", label: "아무때나"},
+  ];
+  const DURATIONS = [
+    {nights: 0, label: "당일치기"}, {nights: 1, label: "1박 2일"}, {nights: 2, label: "2박 3일"}, {nights: 3, label: "3박 4일"},
+  ];
+
+  function categoryLabel(c) {
+    return (CATEGORIES.find(x => x.value === c) || {}).label || c;
+  }
+
+  function durLabel(mins) {
+    return mins < 60 ? mins + "분" : Math.floor(mins / 60) + "시간" + (mins % 60 ? " " + (mins % 60) + "분" : "");
+  }
+
+  function stayChipHtml(p) {
+    const isOpen = openStayId === p.id;
+    return `
+      <span style="position:relative;display:inline-flex">
+        <button type="button" class="tchip" data-stay-id="${p.id}" aria-expanded="${isOpen}">체류 ${durLabel(p.stayMinutes)}</button>
+        ${isOpen ? `
+          <div class="tpop" data-stay-panel="${p.id}">
+            <span class="stepper">
+              <button type="button" class="stay-dec" aria-label="15분 줄이기"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M5 12h14"/></svg></button>
+              <span class="tvin"><input type="text" inputmode="numeric" class="stay-input" maxlength="3" value="${p.stayMinutes}"><em>분</em></span>
+              <button type="button" class="stay-inc" aria-label="15분 늘리기"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M12 5v14M5 12h14"/></svg></button>
+            </span>
+          </div>` : ""}
+      </span>
+    `;
+  }
+
+  function wireStayWidgets(root) {
+    root.querySelectorAll("[data-stay-id]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = parseInt(btn.dataset.stayId, 10);
+        openStayId = openStayId === id ? null : id;
+        renderTripPlaces();
+      });
+    });
+    root.querySelectorAll("[data-stay-panel]").forEach((panel) => {
+      const id = parseInt(panel.dataset.stayPanel, 10);
+      const input = panel.querySelector(".stay-input");
+      const apply = (minutes) => updatePlace(id, {stayMinutes: Math.max(10, minutes)});
+      panel.querySelector(".stay-dec").addEventListener("click", () => apply(parseInt(input.value, 10) - 15));
+      panel.querySelector(".stay-inc").addEventListener("click", () => apply(parseInt(input.value, 10) + 15));
+      input.addEventListener("focus", () => input.select());
+      input.addEventListener("change", () => {
+        const v = parseInt(input.value.replace(/[^0-9]/g, ""), 10);
+        if (!isNaN(v)) apply(v);
+      });
+    });
+  }
+
+  function renderChoiceRow(containerId, options, selectedValue, onPick, size) {
+    const el = document.getElementById(containerId);
+    el.innerHTML = options.map((o) =>
+        `<button type="button" class="chip ${size || "sm"} choice ${o.value === selectedValue ? "on" : ""}" data-value="${o.value}">${o.label}</button>`
+    ).join("");
+    el.querySelectorAll(".choice").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        el.querySelectorAll(".choice").forEach((b) => b.classList.remove("on"));
+        btn.classList.add("on");
+        if (onPick) onPick(btn.dataset.value);
+      });
+    });
+  }
+
+  function selectedValueOf(containerId) {
+    const el = document.querySelector(`#${containerId} .choice.on`);
+    return el ? el.dataset.value : null;
+  }
+
+  // --- 탭 전환 ---
+  document.getElementById("tab-address").addEventListener("click", () => switchTab("address"));
+  document.getElementById("tab-pin").addEventListener("click", () => switchTab("pin"));
+  function switchTab(which) {
+    document.getElementById("tab-address").classList.toggle("on", which === "address");
+    document.getElementById("tab-pin").classList.toggle("on", which === "pin");
+    document.getElementById("address-panel").style.display = which === "address" ? "block" : "none";
+    document.getElementById("pin-panel").style.display = which === "pin" ? "block" : "none";
+  }
+
+  renderChoiceRow("cat-row", CATEGORIES, "TOURIST_SPOT", (v) => {
+    document.getElementById("meal-block").style.display = v === "RESTAURANT" ? "block" : "none";
+    document.getElementById("pri-block").style.display = v === "ACCOMMODATION" ? "none" : "flex";
+    if (v === "RESTAURANT") renderChoiceRow("meal-row", MEALS, "EITHER");
+  });
+  renderChoiceRow("pri-row", PRIORITIES, "WANT");
+
+  // --- 주소 검색 ---
+  document.getElementById("geocode-btn").addEventListener("click", async () => {
+    const address = document.getElementById("a-addr").value.trim();
+    const resultEl = document.getElementById("geocode-result");
+    if (!address) return;
+    resultEl.textContent = "찾는 중…";
+    try {
+      const result = await ApiClient.get("/api/geocode?address=" + encodeURIComponent(address));
+      if (result.found && result.exact) {
+        geocoded = result;
+        resultEl.textContent = "위치를 찾았어요.";
+      } else if (result.found && !result.exact) {
+        geocoded = result;
+        resultEl.textContent = `비슷한 주소로 찾았어요: ${result.matchedAddress}`;
+      } else {
+        geocoded = null;
+        resultEl.textContent = "불확실한 주소예요. 핀으로 직접 찍어서 등록해주세요.";
+      }
+    } catch (e) {
+      geocoded = null;
+      resultEl.textContent = "불확실한 주소예요. 핀으로 직접 찍어서 등록해주세요.";
+    }
+  });
+  document.getElementById("a-addr").addEventListener("input", () => {
+    geocoded = null;
+    document.getElementById("geocode-result").textContent = "";
+  });
+
+  // --- 지도 ---
+  function initMap() {
+    if (typeof kakao === "undefined" || !kakao.maps) {
+      document.getElementById("no-kakao-banner").style.display = "flex";
+      return;
+    }
+    KakaoLoader.ready(() => {
+      const center = tripPlaces.length > 0
+          ? {lat: tripPlaces[0].lat, lng: tripPlaces[0].lng}
+          : {lat: 35.1595, lng: 126.8526};
+      map = new kakao.maps.Map(document.getElementById("map"), {
+        center: new kakao.maps.LatLng(center.lat, center.lng),
+        level: 7,
+      });
+      kakao.maps.event.addListener(map, "click", (e) => {
+        if (document.getElementById("pin-panel").style.display === "none") return;
+        pendingPin = {lat: e.latLng.getLat(), lng: e.latLng.getLng()};
+        if (pinMarker) pinMarker.setMap(null);
+        pinMarker = new kakao.maps.CustomOverlay({
+          map, position: e.latLng,
+          content: `<div class="placepin pending"><span class="dot"></span><span class="lbl">새 장소</span></div>`,
+        });
+      });
+      document.getElementById("zoom-in-btn").addEventListener("click", () => map.setLevel(map.getLevel() - 1));
+      document.getElementById("zoom-out-btn").addEventListener("click", () => map.setLevel(map.getLevel() + 1));
+      renderMarkers();
+    });
+  }
+
+  function renderMarkers() {
+    if (!map) return;
+    placeMarkers.forEach((m) => m.setMap(null));
+    placeMarkers = tripPlaces.filter((p) => p.lat != null && p.lng != null).map((p) => new kakao.maps.CustomOverlay({
+      map, position: new kakao.maps.LatLng(p.lat, p.lng),
+      content: `<div class="placepin"><span class="dot"></span><span class="lbl">${escapeHtml(p.displayName)}</span></div>`,
+    }));
+  }
+
+  // --- 등록 ---
+  document.getElementById("register-btn").addEventListener("click", async () => {
+    const name = document.getElementById("p-name").value.trim();
+    if (!name) { alert("이름을 입력해주세요."); return; }
+    const isAddress = document.getElementById("address-panel").style.display !== "none";
+    const category = selectedValueOf("cat-row") || "TOURIST_SPOT";
+    const payload = {
+      customName: name,
+      category,
+      priority: selectedValueOf("pri-row") || "WANT",
+      mealPreference: category === "RESTAURANT" ? (selectedValueOf("meal-row") || "EITHER") : undefined,
+    };
+    if (isAddress) {
+      if (!geocoded) { alert("먼저 주소를 검색해주세요."); return; }
+      payload.lat = geocoded.lat;
+      payload.lng = geocoded.lng;
+      payload.address = document.getElementById("a-addr").value.trim();
+    } else {
+      if (!pendingPin) { alert("지도를 눌러 위치를 먼저 찍어주세요."); return; }
+      payload.lat = pendingPin.lat;
+      payload.lng = pendingPin.lng;
+    }
+    try {
+      await ApiClient.post(`/api/trips/${token}/places`, payload);
+      document.getElementById("p-name").value = "";
+      document.getElementById("a-addr").value = "";
+      document.getElementById("geocode-result").textContent = "";
+      geocoded = null;
+      pendingPin = null;
+      if (pinMarker) { pinMarker.setMap(null); pinMarker = null; }
+      await loadTripPlaces();
+    } catch (e) {
+      alert("장소를 담지 못했습니다: " + e.message);
+    }
+  });
+
+  async function loadTripPlaces() {
+    tripInfo = await ApiClient.get(`/api/trips/${token}`);
+    // 좌표 없는 "자유 블록"은 장소 탭에서는 숨긴다 — 초안/확정 화면(타임테이블)에서만 넣고 빼고 조회한다.
+    tripPlaces = tripInfo.places.filter((p) => p.lat != null && p.lng != null);
+    tripVersion = tripInfo.version;
+    renderTripPlaces();
+    renderMarkers();
+    renderTripBar();
+  }
+
+  function renderTripPlaces() {
+    const el = document.getElementById("trip-places");
+    document.getElementById("place-count-title").textContent = `담은 장소 · ${tripPlaces.length}곳`;
+    document.getElementById("ctabar-count").textContent = `${tripPlaces.length}곳 담음`;
+    if (tripPlaces.length === 0) {
+      el.innerHTML = '<p class="hint">아직 담은 장소가 없어요.</p>';
+      return;
+    }
+    el.innerHTML = tripPlaces.map((p) => `
+      <article class="glass pcard">
+        <div class="top">
+          <span class="nm">${p.displayName}</span>
+          <span class="tag">${categoryLabel(p.category)}</span>
+          ${p.accommodation ? `<span class="st">숙박</span>` : stayChipHtml(p)}
+          <button class="ghost" style="height:36px;padding:0 14px;font-size:13px;" data-del="${p.id}">삭제</button>
+        </div>
+        <div class="grp" style="gap:8px"><span class="sl">카테고리</span><div class="row" id="row-cat-${p.id}"></div></div>
+        <div class="grp" style="gap:8px;display:${p.category === "ACCOMMODATION" ? "none" : "flex"}" id="row-pri-block-${p.id}"><span class="sl">우선순위</span><div class="row" id="row-pri-${p.id}"></div></div>
+        <div class="grp" style="gap:8px;display:${p.category === "RESTAURANT" ? "flex" : "none"}" id="row-meal-block-${p.id}"><span class="sl">식사 선호</span><div class="row" id="row-meal-${p.id}"></div></div>
+      </article>
+    `).join("");
+
+    tripPlaces.forEach((p) => {
+      renderChoiceRow(`row-cat-${p.id}`, CATEGORIES, p.category, (v) => {
+        document.getElementById(`row-meal-block-${p.id}`).style.display = v === "RESTAURANT" ? "flex" : "none";
+        document.getElementById(`row-pri-block-${p.id}`).style.display = v === "ACCOMMODATION" ? "none" : "flex";
+        if (v === "RESTAURANT") renderChoiceRow(`row-meal-${p.id}`, MEALS, p.mealPreference || "EITHER", (mv) => updatePlace(p.id, {mealPreference: mv}));
+        updatePlace(p.id, {category: v});
+      });
+      renderChoiceRow(`row-pri-${p.id}`, PRIORITIES, p.priority, (v) => updatePlace(p.id, {priority: v}));
+      if (p.category === "RESTAURANT") renderChoiceRow(`row-meal-${p.id}`, MEALS, p.mealPreference || "EITHER", (v) => updatePlace(p.id, {mealPreference: v}));
+    });
+    el.querySelectorAll("[data-del]").forEach((btn) => btn.addEventListener("click", () => deletePlace(btn.dataset.del)));
+    wireStayWidgets(el);
+  }
+
+  async function updatePlace(id, fields) {
+    try {
+      await ApiClient.patch(`/api/trips/${token}/places/${id}`, {...fields, expectedVersion: tripVersion});
+      await loadTripPlaces();
+    } catch (e) {
+      alert("수정하지 못했습니다: " + e.message);
+    }
+  }
+
+  async function deletePlace(id) {
+    if (!confirm("이 장소를 삭제할까요?")) return;
+    try {
+      await ApiClient.del(`/api/trips/${token}/places/${id}`);
+      await loadTripPlaces();
+    } catch (e) {
+      alert("삭제하지 못했습니다: " + e.message);
+    }
+  }
+
+  // --- 상단 trip bar + 날짜 편집 ---
+  function nightsOf(info) {
+    return Math.round((new Date(info.endDate) - new Date(info.startDate)) / 86400000);
+  }
+
+  function renderTripBar() {
+    const nights = nightsOf(tripInfo);
+    document.getElementById("trip-label").textContent = nights === 0 ? "당일치기 일정" : `${nights}박 ${nights + 1}일 일정`;
+    const d0 = new Date(tripInfo.startDate);
+    const WD = ["일", "월", "화", "수", "목", "금", "토"];
+    document.getElementById("trip-sub").textContent = `${d0.getMonth() + 1}월 ${d0.getDate()}일 (${WD[d0.getDay()]}) 출발 · 눌러서 날짜 바꾸기`;
+    document.getElementById("d-start").value = tripInfo.startDate;
+    renderChoiceRow("d-dur-row", DURATIONS.map(d => ({value: String(d.nights), label: d.label})), String(nights), null, "sm");
+  }
+
+  document.getElementById("tripbar-toggle").addEventListener("click", () => {
+    const editor = document.getElementById("date-editor");
+    editor.style.display = editor.style.display === "none" ? "flex" : "none";
+    editor.style.flexDirection = "column";
+  });
+
+  document.getElementById("d-save-btn").addEventListener("click", async () => {
+    const start = document.getElementById("d-start").value;
+    const nights = parseInt(selectedValueOf("d-dur-row"), 10);
+    const end = new Date(start);
+    end.setDate(end.getDate() + nights);
+    try {
+      await ApiClient.patch(`/api/trips/${token}`, {
+        startDate: start, endDate: end.toISOString().slice(0, 10), expectedVersion: tripVersion,
+      });
+      document.getElementById("date-editor").style.display = "none";
+      await loadTripPlaces();
+    } catch (e) {
+      alert("날짜를 저장하지 못했습니다: " + e.message);
+    }
+  });
+
+  // --- 초안 생성 ---
+  document.getElementById("generate-draft-btn").addEventListener("click", () => {
+    document.getElementById("skeleton-overlay").style.display = "block";
+    setTimeout(() => { location.href = "/draft?autogenerate=1"; }, 450);
+  });
+
+  (async () => {
+    await loadTripPlaces();
+    initMap();
+  })();
+</script>
+</body>
+</html>
