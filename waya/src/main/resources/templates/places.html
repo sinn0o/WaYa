@@ -339,7 +339,7 @@
     el.innerHTML = tripPlaces.map((p) => `
       <article class="glass pcard">
         <div class="top">
-          <span class="nm">${p.displayName}</span>
+          <span class="nm">${escapeHtml(p.displayName)}</span>
           <button class="ghost" style="height:36px;padding:0 14px;font-size:13px;flex:none" data-del="${p.id}">삭제</button>
         </div>
         <div class="top" style="gap:8px">

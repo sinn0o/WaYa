@@ -30,6 +30,9 @@
 <script th:inline="javascript">
   const token = /*[[${token}]]*/ "";
 
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+  }
   function typeLabel(type) { return {PLACE: "장소", MEAL_SLOT: "식사", REST: "휴식", ACCOMMODATION: "숙소"}[type] || type; }
   function moveLabel(mode) { return {WALK: "도보", TRANSIT: "버스", TAXI: "택시"}[mode] || mode; }
   function toDate(hhmmss) {
@@ -85,7 +88,7 @@
         <span class="hint" style="font-weight:700">다음 장소까지</span>
         <span class="big">${diffMin >= 60 ? Math.floor(diffMin / 60) + "시간 " + (diffMin % 60) + "분" : diffMin + "분"}</span>
         <div class="bar" role="img" aria-label="오늘 일정 ${pct}퍼센트 진행"><i style="width:${pct}%"></i></div>
-        <span style="font-size:15px;font-weight:700">${fmt(toDate(next.primary.startTime))} 도착 · ${next.primary.placeName || typeLabel(next.primary.type)}</span>
+        <span style="font-size:15px;font-weight:700">${fmt(toDate(next.primary.startTime))} 도착 · ${next.primary.placeName ? escapeHtml(next.primary.placeName) : typeLabel(next.primary.type)}</span>
       `;
     } else {
       hero.innerHTML = '<span class="hint" style="font-weight:700">오늘 일정이 모두 끝났어요.</span>';
@@ -97,7 +100,7 @@
       const end = toDate(b.endTime);
       const isDone = end < now;
       const isNow = start <= now && now <= end;
-      const name = b.placeName || (b.type === "MEAL_SLOT" ? "현지에서 고르기" : "휴식");
+      const name = b.placeName ? escapeHtml(b.placeName) : (b.type === "MEAL_SLOT" ? "현지에서 고르기" : "휴식");
       const travel = g.move ? ` · 이동 ${g.move.minutes}분 (${moveLabel(g.move.moveMode)})` : "";
       const icon = isDone
           ? '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>'

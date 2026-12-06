@@ -118,6 +118,10 @@
     return {RELAXED: "여유", NORMAL: "보통", PACKED: "빡빡"}[p] || "보통";
   }
 
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+  }
+
   function renderTrips() {
     const trips = TripStore.list();
     const listEl = document.getElementById("my-trips");
@@ -129,11 +133,11 @@
     listEl.innerHTML = trips.map((t) => `
       <div class="glass trip" style="margin-bottom:10px;">
         <a href="/e/${t.editToken}/places" style="text-decoration:none;color:inherit;display:flex;align-items:center;gap:12px;flex:1;min-width:0;">
-          <span style="flex:1;min-width:0;"><b>${t.title}</b><span class="d">${t.startDate} ~ ${t.endDate}</span></span>
+          <span style="flex:1;min-width:0;"><b>${escapeHtml(t.title)}</b><span class="d">${t.startDate} ~ ${t.endDate}</span></span>
           <span class="tag">${paceLabel(t.pace)}</span>
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="m9 6 6 6-6 6"/></svg>
         </a>
-        <button type="button" class="ghost" style="height:36px;padding:0 14px;font-size:13px;flex:none" data-del-trip="${t.tripId}" data-edit-token="${t.editToken}" aria-label="${t.title} 삭제">삭제</button>
+        <button type="button" class="ghost" style="height:36px;padding:0 14px;font-size:13px;flex:none" data-del-trip="${t.tripId}" data-edit-token="${t.editToken}" aria-label="${escapeHtml(t.title)} 삭제">삭제</button>
       </div>
     `).join("");
     listEl.querySelectorAll("[data-del-trip]").forEach((btn) => {

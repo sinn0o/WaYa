@@ -123,10 +123,14 @@
   }
   /** PLACE 블록은 실제 카테고리(관광지/식당/쇼핑 등)를, 그 외(식사/휴식)는 기존 타입 라벨을 보여준다. */
   function tagLabel(b) { return categoryLabel(b.category) || typeLabel(b.type); }
+  /** 사용자가 직접 입력한 장소 이름/제목 등은 그대로 innerHTML에 꽂으면 XSS가 될 수 있어 항상 이스케이프한다. */
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+  }
   /** 숙소 고정 블록은 순서 변경/체류시간 조정 대상에서 제외한다. */
   function isReorderable(b) { return !!b.tripPlaceId && b.type !== "ACCOMMODATION"; }
   function blockName(b) {
-    if (b.placeName) return b.placeName;
+    if (b.placeName) return escapeHtml(b.placeName);
     return b.type === "MEAL_SLOT" ? "현지에서 고르기" : b.type === "ACCOMMODATION" ? "숙소" : "휴식";
   }
   /** 이름 없는 "근처에서 쉬어가기" 플레이스홀더만 흐린 휴식 스타일을 쓴다 — 실제 등록된 카페는 보통 장소처럼 보인다. */
@@ -389,7 +393,7 @@
       ${preview.leftoverPlaces.length > 0 ? `
         <div class="grp" style="gap:6px">
           <span class="sl">아직 안 가본 곳(그대로 채워짐)</span>
-          <div class="stack" style="gap:4px">${preview.leftoverPlaces.map(p => `<span>${p.name}</span>`).join("")}</div>
+          <div class="stack" style="gap:4px">${preview.leftoverPlaces.map(p => `<span>${escapeHtml(p.name)}</span>`).join("")}</div>
         </div>` : ""}
       ${preview.pullCandidates.length > 0 ? `
         <div class="grp" style="gap:6px">
@@ -397,7 +401,7 @@
           <div class="stack" id="extend-pull-list">${preview.pullCandidates.map(c => `
             <label class="row" style="align-items:center;gap:10px;overflow:visible;padding:0;margin:0;">
               <input type="checkbox" class="extend-pull-check" data-id="${c.tripPlaceId}" checked>
-              <span>${c.name} (${c.fromDayIndex}일차에서, ${c.stayMinutes}분)</span>
+              <span>${escapeHtml(c.name)} (${c.fromDayIndex}일차에서, ${c.stayMinutes}분)</span>
             </label>`).join("")}</div>
         </div>` : ""}
       ${preview.leftoverPlaces.length === 0 && preview.pullCandidates.length === 0
@@ -484,7 +488,7 @@
         <div class="stack" id="overcap-list">${currentDraft.overCapacitySuggestions.map(s => `
           <label class="row" style="align-items:center;gap:10px;overflow:visible;padding:0;margin:0;">
             <input type="checkbox" class="overcap-check" data-id="${s.tripPlaceId}" checked>
-            <span>${s.name} (${s.stayMinutes}분)</span>
+            <span>${escapeHtml(s.name)} (${s.stayMinutes}분)</span>
           </label>`).join("")}</div>
         <div class="row" style="margin-top:4px;overflow:visible;padding:0;">
           <button type="button" class="cta" id="drop-selected-btn" style="flex:1">선택한 장소만 데려가고 진행하기</button>
@@ -556,7 +560,7 @@
     if (currentDraft.deferredPlaces && currentDraft.deferredPlaces.length > 0) {
       deferredSection.style.display = "block";
       document.getElementById("deferred-list").innerHTML = currentDraft.deferredPlaces.map((p) => `
-        <div class="glass pcard"><span class="nm">${p.name}</span></div>
+        <div class="glass pcard"><span class="nm">${escapeHtml(p.name)}</span></div>
       `).join("");
     } else {
       deferredSection.style.display = "none";

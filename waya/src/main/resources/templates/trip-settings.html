@@ -51,11 +51,15 @@
     return Math.round((new Date(t.endDate) - new Date(t.startDate)) / 86400000);
   }
 
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+  }
+
   function renderForm() {
     const card = document.getElementById("settings-card");
     const currentNights = nightsOf(trip);
     card.innerHTML = `
-      <div class="grp"><label class="lbl" for="s-title">여행 제목</label><input id="s-title" class="field" type="text" value="${trip.title}"/></div>
+      <div class="grp"><label class="lbl" for="s-title">여행 제목</label><input id="s-title" class="field" type="text" value="${escapeHtml(trip.title)}"/></div>
       <div class="grp"><label class="lbl" for="s-d1">여행 시작일</label><input id="s-d1" class="field" type="date" value="${trip.startDate}"/></div>
       <div class="grp"><span class="lbl">며칠 동안 다녀오세요?</span><div class="row durs" id="dur-row"></div></div>
       <div class="grp">
