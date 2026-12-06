@@ -1,6 +1,9 @@
 /* Waya 디자인 — waya-design-handoff/styles.css 이식본. 토큰 없이 리터럴 값 그대로 유지
    (디자인 도구 산출물과 1:1 대조가 쉽도록). 반응형 기준 768px. */
-body{margin:0}
+/* width:auto는 보통 부모 너비를 그대로 상속해서 문제없지만, 혹시 모를 인앱 브라우저의 뷰포트
+   계산 이상에 대비해 html/body/.app까지 전부 width를 명시해둔다(auto 상속에 기대지 않음). */
+html{width:100%}
+body{margin:0;width:100%}
 .app *{box-sizing:border-box}
 :where(.app) button{font-family:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0;margin:0;text-align:inherit;-webkit-tap-highlight-color:transparent}
 :where(.app) a{color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent}
@@ -13,7 +16,7 @@ body{margin:0}
    동기 스크립트가 window.innerHeight를 재서 넣어주는 --vh 변수를 최종적으로 우선한다 —
    순서대로 뒤 선언이 이길 수 있으면 이기고, --vh가 없으면(그 스크립트가 없는 환경) 1vh로
    폴백해 100vh와 같은 값이 된다. */
-.app{display:grid;grid-template-columns:196px minmax(0,1fr);height:100vh;height:100dvh;height:calc(var(--vh, 1vh) * 100);overflow:hidden;background:#FAFAFA}
+.app{display:grid;grid-template-columns:196px minmax(0,1fr);width:100%;min-width:0;height:100vh;height:100dvh;height:calc(var(--vh, 1vh) * 100);overflow:hidden;background:#FAFAFA}
 .side{margin:16px 0 16px 16px;border-radius:28px;padding:16px 12px;display:flex;flex-direction:column;gap:8px}
 .logo{display:flex;align-items:center;gap:10px;height:56px;padding:0 8px;font-size:21px;font-weight:800;letter-spacing:-.03em;border-radius:18px}
 .logo i{width:32px;height:32px;border-radius:11px;background:#55797B;color:#FAFAFA;display:inline-flex;align-items:center;justify-content:center;font-style:normal}
