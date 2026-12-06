@@ -184,7 +184,10 @@ body{margin:0}
 .app .card{padding:20px;border-radius:26px;gap:20px}
 .app .map{height:300px;border-radius:26px}
 .app .tripbar-wrap{top:76px}
-.app .ctabar{bottom:88px}
+/* sticky는 콘텐츠가 뷰포트보다 짧으면(예: 일정이 거의 없는 날) 스크롤이 안 생겨 그냥 문서 흐름
+   위치에 머물러버려 화면 중간에 떠 보인다 — 뷰포트 자체에 고정해서 콘텐츠 길이와 무관하게 항상
+   하단 탭바 바로 위에 붙게 한다. */
+.app .ctabar{position:fixed;left:12px;right:12px;bottom:88px}
 .app .share2{grid-template-columns:minmax(0,1fr)}
 .app .circ{width:80px;height:80px}
 .app .blk{padding:16px}
@@ -196,6 +199,8 @@ body{margin:0}
 .app .pcard .top .tag{height:22px;padding:0 9px;font-size:11px}
 .app .pcard .top .tchip{height:20px;padding:0 8px;font-size:10.5px}
 .app .row{gap:6px}
+/* 용량 초과 화면의 두 버튼 — 좁은 폭에서 나란히 두면 긴 문구가 여러 줄로 눌려 보여서 세로로 쌓는다. */
+.app .confirm-actions{flex-direction:column}
 .app .chip.sm{height:36px;padding:0 12px;font-size:12.5px}
 /* "나만의 장소 추가" 폼 자체도 한 단계 더 슬림하게(블록 간 간격/탭/입력창 높이). */
 .app .page.plc .card{padding:14px;gap:12px}
@@ -220,7 +225,6 @@ body{margin:0}
 .app .plc-close{position:absolute;right:14px;top:14px}
 /* 초안/확정 화면의 날짜별 카드 — 정사각 지도가 화면을 너무 많이 차지하지 않도록 낮춘다. */
 .app .daymap{aspect-ratio:16/9}
-.app .dmday{padding:14px 14px 6px;gap:10px;border-radius:20px}
 .app .sumhead{padding-bottom:8px}
 .app .sumhead b{font-size:16px}
 .app .shead b{font-size:15px}
@@ -273,19 +277,26 @@ body{margin:0}
 .tgrid{position:relative;margin-top:4px}
 /* 초안 모드에서 날짜 탭을 바꿀 때 내용이 뚝 끊겨 보이지 않도록 살짝 페이드 전환한다(스크롤로 넘길
    섹션이 따로 없는, 탭 하나당 그 날짜 한 개만 그리는 구조라 전환 자체는 JS가 담당 — 여기선 opacity만). */
-.tgrid,#mdays{transition:opacity .15s ease}
-.tgrid.dayfade,#mdays.dayfade{opacity:0}
+.tgrid{transition:opacity .15s ease}
+.tgrid.dayfade{opacity:0}
 .hline{position:absolute;left:0;right:0;height:0}
 .hline::before{content:"";position:absolute;left:40px;right:0;top:0;border-top:1px solid rgba(30,46,48,.13)}
 .hline span{position:absolute;left:0;top:-8px;width:34px;text-align:right;font-size:11px;font-weight:600;color:rgba(30,46,48,.72);line-height:16px}
 .tgrid .blk{position:absolute;left:44px;right:0;flex-direction:row;align-items:flex-start;justify-content:flex-start;gap:8px;padding:11px 6px 0 10px;border-radius:12px;background:rgba(189,199,207,.34);-webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5);border:1px solid rgba(255,255,255,.6);box-shadow:0 4px 14px rgba(30,46,48,.09),inset 0 1px 0 rgba(255,255,255,.65);overflow:hidden}
 .tgrid .blk{overflow:visible}
+/* 시간범위+체류칩을 묶는 래퍼 — 데스크톱은 기존과 동일하게 한 줄(inline-flex)로 붙어있고,
+   모바일 전용 규칙(아래 미디어쿼리)에서만 flex-basis:100%로 둘째 줄로 내려간다. */
+.tgrid .blkmeta{display:inline-flex;align-items:center;gap:8px}
 .tgrid .blk.open{z-index:20}
 .tgrid .blk.dragging{z-index:25;opacity:.85;box-shadow:0 10px 28px rgba(30,46,48,.25)}
 .tgrid .dayover{position:absolute;left:44px;right:0;bottom:0;border-radius:12px;pointer-events:none;display:flex;align-items:flex-start;justify-content:center;padding-top:14px;font-size:13px;font-weight:700;color:rgba(30,46,48,.45);background:repeating-linear-gradient(135deg,rgba(30,46,48,.04),rgba(30,46,48,.04) 10px,rgba(30,46,48,.08) 10px,rgba(30,46,48,.08) 20px)}
 .tchip{flex:none;height:22px;padding:0 9px;border-radius:8px;font-size:12px;font-weight:700;white-space:nowrap;background:rgba(255,255,255,.55);border:1px solid rgba(85,121,123,.4);color:#3E5C5E;position:relative;cursor:pointer}
 .tchip::after{content:"";position:absolute;inset:-6px -3px}
 .tpop{position:absolute;right:6px;top:calc(100% + 6px);z-index:30;display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;padding:10px 12px;border-radius:16px;background:rgba(250,250,250,.94);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.7);box-shadow:0 10px 28px rgba(30,46,48,.18)}
+/* 그리드 블록(.tgrid .blk)은 폭이 넓어 자기 오른쪽에 붙여 왼쪽으로 펼쳐도(right:6px) 여유가
+   있지만, 장소담기 카드(.pcard)의 체류칩은 카드 왼쪽 절반쯤에 있는 작은 인라인 래퍼라 거기서
+   왼쪽으로 펼치면 카드/모달 바깥으로 넘쳐 잘린다 — 여기선 반대로 오른쪽으로 펼친다. */
+.pcard .tpop{left:0;right:auto}
 .tgrid .blk.meal{background:rgba(85,121,123,.2)}
 .tgrid .blk.rest{background:rgba(250,250,250,.38);border:1px dashed rgba(85,121,123,.55)}
 .tgrid .blk.free{background:rgba(184,134,58,.14);border:1px dashed rgba(184,134,58,.6)}
@@ -349,9 +360,38 @@ body{margin:0}
 .tpop .mini{height:32px;padding:0 12px;font-size:13px;position:relative}
 .sumcard .mini::after{content:"";position:absolute;inset:-6px -2px}
 .tpop .mini::after{content:"";position:absolute;inset:-6px -2px}
-.mdays{display:none}
 #draft-list{display:flex;flex-direction:column;gap:14px}
-.dmday{border-radius:24px;padding:18px 18px 8px;display:flex;flex-direction:column;gap:14px}
 .sg .sgrab{margin-left:auto}
 .sg .shead{align-items:center}
-@media (max-width:768px){.app .tgridcol{display:none}.app .dwrap{display:block}.app .sumcard{position:static;padding:16px 16px 6px}.app .dsub,.app .dshare{display:none}.app .dtab{height:44px;min-width:0;flex-direction:row;gap:6px;padding:0 16px;border-radius:12px}.app .sumside{display:none}.app .mdays{display:flex;flex-direction:column;gap:14px}.app .mday{scroll-margin-top:136px}.app .dmday{scroll-margin-top:136px}.app .dtabs2 .dtab{flex:1 1 0;padding:0 3px;gap:3px;justify-content:center;font-size:13px}.app .dtabs2 .dtab small{font-size:11px}.app .dtop-sticky{position:sticky;top:52px;z-index:7;background:rgba(250,250,250,.82);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-radius:0 0 18px 18px}.app .dtop-inner{max-width:none;margin:0;padding:10px 16px 8px;gap:8px}.app .dtabs2{position:static;margin:0;overflow:visible !important;flex-wrap:nowrap;padding:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:0}}
+/* 초안(DRAFT) 타임테이블 — 모바일도 PC와 같은 그리드(.tgridcol)+드래그를 쓴다. 순서-only였던
+   .mdays 리스트는 숨기고(데스크톱 기본값과 동일하게), 지도(.sumside)는 그리드 위쪽에 고정해
+   스크롤해도 계속 보이게 한다. display를 block 대신 flex-column으로 바꿔 order로 시각 순서만
+   뒤집는다. 이때 align-items:stretch를 반드시 같이 줘야 한다 — 기본(.dwrap) 규칙의
+   align-items:start(데스크톱 그리드 2열용)가 그대로 상속되면, .tgridcol 안 .tgrid의 자식이
+   전부 position:absolute라 "내용 기준 너비"가 0에 가깝게 쪼그라들어(절대배치 요소는 부모의
+   shrink-to-fit 너비 계산에 안 들어감) 그리드 폭 전체가 손톱만큼 좁아져 보였던 실제 회귀 원인. */
+@media (max-width:768px){.app .dwrap{display:flex;flex-direction:column;align-items:stretch}.app .tgridcol{order:2}.app .sumside{order:1}.app .sumcard{position:static;padding:16px 16px 6px}.app .dsub,.app .dshare{display:none}.app .dtab{height:44px;min-width:0;flex-direction:row;gap:6px;padding:0 16px;border-radius:12px}.app .mday{scroll-margin-top:136px}.app .dtabs2 .dtab{flex:1 1 0;padding:0 3px;gap:3px;justify-content:center;font-size:13px}.app .dtabs2 .dtab small{font-size:11px}.app .dtop-sticky{position:sticky;top:52px;z-index:7;background:rgba(250,250,250,.82);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-radius:0 0 18px 18px}.app .dtop-inner{max-width:none;margin:0;padding:10px 16px 8px;gap:8px}.app .dtabs2{position:static;margin:0;overflow:visible !important;flex-wrap:nowrap;padding:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:0}
+/* 터치로 블록을 세로로 끌 때 브라우저의 기본 세로 스크롤 제스처가 가로채지 않게 한다. */
+.app .tgrid .blk{touch-action:none}
+/* 그리드가 이미 각 블록을 인터랙티브하게 보여주니, 모바일 상단엔 지도만 남기고 그 아래 같은
+   내용을 다시 읽기 전용으로 나열하던 요약 리스트는 뺀다(CONFIRMED 모드의 .sumlist는 그 자체가
+   본문이라 #sumcard-active로 DRAFT 쪽 사이드 카드만 한정해서 뺀다). 상단 날짜 탭 헤더(.dtop-sticky)
+   바로 아래(136px, 기존 스크롤스파이가 쓰는 오프셋과 동일)에 그 자체도 고정해 스크롤 중에도 계속 보인다. */
+.app #sumcard-active .sumhead,.app #sumcard-active .sumlist{display:none}
+.app #sumcard-active{position:sticky;top:136px;z-index:5;padding:0;background:none;border:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+/* 태그+이름+시간+체류칩+아이콘을 전부 한 줄에 욱여넣으면 좁은 폭에서 이름(.sbn)이 flex:1로
+   수축할 공간이 아예 안 남아 0px로 쪼그라들어 이름 자체가 안 보인다. 시간범위+체류칩(.blkmeta)을
+   둘째 줄로 내려 첫 줄은 태그+이름+아이콘만 쓰게 한다 — 블록 높이는 체류시간 기준 고정값이라
+   2줄 콘텐츠가 넘칠 수 있는데, 그건 JS의 BLOCK_MIN_HEIGHT()가 모바일에서 최소 56px를 보장해서
+   막는다(여기서 CSS만으로는 못 막음, 같이 봐야 함). 손잡이는 숨기고(블록 전체가 이미 드래그
+   가능해서 없어도 됨) 아이콘/글자 크기도 줄여서 폭을 더 확보한다. */
+.app .tgrid .blk{flex-wrap:wrap;row-gap:2px;gap:5px}
+.app .tgrid .blkmeta{flex-basis:100%}
+.app .tgrid .grab{display:none}
+.app .tgrid .sdel{width:24px;height:24px}
+.app .tgrid .sdel svg{width:14px;height:14px}
+.app .tgrid .tag{font-size:10px;height:18px;padding:0 6px}
+.app .tgrid .sbn{font-size:12.5px}
+.app .tgrid .sbt{font-size:11px}
+.app .tgrid .tchip{font-size:11px;height:20px;padding:0 7px}
+}

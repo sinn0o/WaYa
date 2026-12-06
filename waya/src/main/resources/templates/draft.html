@@ -56,8 +56,6 @@
             </section>
             <aside class="glass sumcard sumside" aria-label="일정 요약" id="sumcard-active"></aside>
           </div>
-
-          <div class="mdays" id="mdays"></div>
         </div>
 
         <!-- 확정(CONFIRMED): 화면 크기와 무관하게 축약된 리스트 하나 -->
@@ -122,7 +120,12 @@
   // 않아서, 그냥 다시 생성하라고 안내만 한다. null = 해당 없음.
   let pendingShrink = null;
 
-  const PX_PER_HOUR = 50;
+  // 모바일은 한 블록을 손가락으로 집어 끌기엔 50px/시간이 너무 빽빽해서 간격을 더 벌린다.
+  function PX_PER_HOUR() { return window.innerWidth <= 768 ? 75 : 50; }
+  // 모바일은 한 줄에 태그+이름+아이콘, 둘째 줄에 시간+체류칩을 2줄로 나눠 보여주는데(좁은 폭 때문),
+  // 체류시간이 아주 짧은 블록은 높이가 30px(데스크톱 최소값)뿐이라 2줄이 박스 밖으로 넘쳐 아래
+  // 블록과 겹쳐 보인다 — 모바일만 최소 높이를 2줄이 들어갈 만큼 올린다.
+  function BLOCK_MIN_HEIGHT() { return window.innerWidth <= 768 ? 64 : 30; }
   const GRID_START_HOUR = 5;
   const GRID_END_HOUR = 24;
 
@@ -534,7 +537,7 @@
             <input type="checkbox" class="overcap-check" data-id="${s.tripPlaceId}" checked>
             <span>${escapeHtml(s.name)} (${s.stayMinutes}분)</span>
           </label>`).join("")}</div>
-        <div class="row" style="margin-top:4px;overflow:visible;padding:0;">
+        <div class="row confirm-actions" style="margin:4px 0 0;overflow:visible;padding:0;">
           <button type="button" class="cta" id="drop-selected-btn" style="flex:1">선택한 장소만 데려가고 진행하기</button>
           <button type="button" class="ghost" id="force-proceed-btn" style="flex:1">그래도 모두 넣어서 진행하기</button>
         </div>
@@ -544,10 +547,16 @@
         // 체크된 것 = 데려갈 장소, 체크 안 된 것(추천 목록 중)만 이번 생성에서 뺀다 — 장소 자체를
         // 지우지는 않으니 "담은 장소" 목록엔 그대로 남고, 나중에 다시 넣을 수도 있다.
         const idsToDrop = Array.from(document.querySelectorAll(".overcap-check:not(:checked)")).map((el) => parseInt(el.dataset.id, 10));
-        try {
-          await generate(false, idsToDrop);
-        } catch (e) {
-          alert("장소를 빼지 못했습니다: " + e.message);
+        // 기본값이 "전부 선택(=전부 데려감)"이라, 하나도 체크 해제하지 않고 이 버튼을 누르면
+        // 아무것도 빠지지 않아 똑같이 용량 초과 화면이 그대로 다시 뜬다 — 눌러도 아무 반응이
+        // 없는 것처럼 보이니, API를 부르기 전에 먼저 안내한다.
+        if (idsToDrop.length === 0) {
+          alert("데려가지 않을 장소를 하나 이상 체크 해제해주세요. 전부 데려가시려면 \"그래도 모두 넣어서 진행하기\"를 눌러주세요.");
+          return;
+        }
+        await generate(false, idsToDrop);
+        if (currentDraft.status === "NEEDS_CONFIRMATION") {
+          alert("그래도 장소가 더 많아요. 데려가지 않을 장소를 더 체크 해제해주세요.");
         }
       });
       document.getElementById("draft-body").style.display = "none";
@@ -581,15 +590,10 @@
       activeDay = newDay;
       renderDayTabsOnly();
       const grid = document.getElementById("tgrid");
-      const mobileList = document.getElementById("mdays");
-      [grid, mobileList].forEach((el) => el && el.classList.add("dayfade"));
+      grid.classList.add("dayfade");
       setTimeout(() => {
         renderDraftGrid();
-        renderDraftMobileList();
-        requestAnimationFrame(() => {
-          [document.getElementById("tgrid"), document.getElementById("mdays")]
-              .forEach((el) => el && el.classList.remove("dayfade"));
-        });
+        requestAnimationFrame(() => grid.classList.remove("dayfade"));
       }, 140);
     }));
 
@@ -597,7 +601,6 @@
       renderConfirmedList();
     } else {
       renderDraftGrid();
-      renderDraftMobileList();
     }
 
     const deferredSection = document.getElementById("deferred-section");
@@ -636,92 +639,12 @@
         : "이동시간은 아직 없어요. 손잡이를 끌어 순서를, 체류시간 칩을 눌러 길이를 바꾼 뒤 확정하세요.";
   }
 
-  /** DRAFT 모드의 모바일 리스트: 이동시간 없이 체류시간만으로 쌓인 블록, 손잡이로 순서 변경.
-   *  데스크톱 그리드와 마찬가지로 activeDay 하루치만 보여준다 — 날짜 탭은 스크롤로 넘기는 게
-   *  아니라 그 날짜만 바로 전환해서 보여주는 진짜 탭으로 동작한다. */
-  function renderDraftMobileList() {
-    const el = document.getElementById("mdays");
-    const activeDrafts = currentDraft.days.filter((d) => d.dayIndex === activeDay);
-    el.innerHTML = activeDrafts.map((day) => {
-      const date = new Date(day.date);
-      const WD = ["일", "월", "화", "수", "목", "금", "토"];
-      return `
-        <section class="glass dmday dmday-section" data-day="${day.dayIndex}" aria-label="${day.dayIndex}일차 일정">
-          <div class="sumhead"><b>${day.dayIndex}일차</b><span>${date.getMonth() + 1}/${date.getDate()}(${WD[date.getDay()]}) · ${day.clusterLabel || ""}</span></div>
-          <div class="glass daymap" id="daymap-draft-d${day.dayIndex}"></div>
-          <div class="sumlist" data-day-list="${day.dayIndex}">${day.blocks.filter((b) => b.type !== "ACCOMMODATION").map((b) => {
-            const name = blockName(b);
-            const durKey = `${day.dayIndex}:${b.id}`;
-            return `
-              <div class="sg ${isFreeBlock(b) ? "free" : ""}" ${isReorderable(b) ? `data-trip-place-id="${b.tripPlaceId}"` : ""}>
-                <span class="stime">${b.startTime.slice(0, 5)}</span>
-                <span class="srail"><i class="sdot ${sdotClass(b)}"></i></span>
-                <div class="sbody">
-                  <div class="shead">
-                    <div><b>${name}</b><small>${tagLabel(b)}</small></div>
-                    ${isReorderable(b) ? `<button type="button" class="sgrab" aria-label="${name} 순서 바꾸기"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><circle cx="9" cy="6" r="1.4"/><circle cx="15" cy="6" r="1.4"/><circle cx="9" cy="12" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="9" cy="18" r="1.4"/><circle cx="15" cy="18" r="1.4"/></svg></button>` : ""}
-                    ${moveBtnHtml(b, day.dayIndex)}
-                    ${deleteBtnHtml(b, day.dayIndex)}
-                  </div>
-                  <button type="button" class="strv" data-dur-key="${durKey}" aria-expanded="${openDurKey === durKey}">체류 ${durLabel(b.minutes)}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="m6 9 6 6 6-6"/></svg></button>
-                  ${openDurKey === durKey ? `<div class="strvedit" data-dur-panel="${durKey}">
-                      <span class="stepper">
-                        <button type="button" class="dur-dec" aria-label="15분 줄이기"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M5 12h14"/></svg></button>
-                        <span class="tvin"><input type="text" inputmode="numeric" class="dur-input-h" maxlength="2" value="${Math.floor(b.minutes / 60)}"><em>시간</em><input type="text" inputmode="numeric" class="dur-input-m" maxlength="2" value="${b.minutes % 60}"><em>분</em></span>
-                        <button type="button" class="dur-inc" aria-label="15분 늘리기"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M12 5v14M5 12h14"/></svg></button>
-                      </span>
-                    </div>` : ""}
-                  ${movePopHtml(day.dayIndex, `${day.dayIndex}:${b.id}`)}
-                </div>
-              </div>`;
-          }).join("")}</div>
-        </section>`;
-    }).join("");
-
-    el.querySelectorAll(".dmday-section").forEach((section) => {
-      wireDraftReorder(section.querySelector("[data-day-list]"), parseInt(section.dataset.day, 10));
-    });
-    wireDraftWidgets(el);
-    wireDeleteButtons(el);
-    wireMoveButtons(el);
-    activeDrafts.forEach((day) => renderDayMap(`daymap-draft-d${day.dayIndex}`, placesForDayMap(day), 0));
-  }
-
-  function wireDraftReorder(container, dayIndex) {
-    if (!container || typeof Sortable === "undefined") return;
-    Sortable.create(container, {
-      animation: 150,
-      forceFallback: true,
-      fallbackTolerance: 3,
-      // 손잡이(.sgrab)뿐 아니라 블록 어디를 눌러도 드래그가 시작되게 한다 — 체류시간 칩/삭제·이동
-      // 버튼/입력창처럼 자체 클릭 동작이 있는 요소만 filter로 빼서 드래그 시작과 겹치지 않게 한다.
-      filter: ".sdel, .strv, .dur-dec, .dur-inc, .dur-input-h, .dur-input-m, .mini",
-      preventOnFilter: false,
-      draggable: "[data-trip-place-id]",
-      onEnd: async () => {
-        const tripPlaceIdsInOrder = Array.from(container.querySelectorAll("[data-trip-place-id]"))
-            .map((el) => parseInt(el.dataset.tripPlaceId, 10));
-        try {
-          const updated = await ApiClient.put(`/api/trips/${token}/schedule`, {
-            expectedVersion: tripVersion,
-            days: [{dayIndex, tripPlaceIdsInOrder}],
-          });
-          applyUpdatedBlocks(dayIndex, updated);
-        } catch (e) {
-          alert("순서를 바꾸지 못했습니다: " + e.message);
-          renderDraftMobileList();
-        }
-      },
-    });
-  }
-
   /** 체류시간 스테퍼(.strv/.tchip 어느 쪽이든 data-dur-key/data-dur-panel만 있으면 동작) — 그리드·리스트 공용. */
   function wireDraftWidgets(root) {
     root.querySelectorAll("[data-dur-key]").forEach((btn) => {
       btn.addEventListener("click", () => {
         openDurKey = openDurKey === btn.dataset.durKey ? null : btn.dataset.durKey;
         renderDraftGrid();
-        renderDraftMobileList();
       });
     });
     root.querySelectorAll("[data-dur-panel]").forEach((panel) => {
@@ -856,10 +779,11 @@
     const sumcard = document.getElementById("sumcard-active");
     if (!day) { tgrid.innerHTML = ""; sumcard.innerHTML = ""; return; }
 
-    const gridH = (GRID_END_HOUR - GRID_START_HOUR) * PX_PER_HOUR + 16;
+    const pxh = PX_PER_HOUR();
+    const gridH = (GRID_END_HOUR - GRID_START_HOUR) * pxh + 16;
     const hourLines = [];
     for (let h = GRID_START_HOUR; h <= GRID_END_HOUR; h++) {
-      hourLines.push(`<div class="hline" style="top:${(h - GRID_START_HOUR) * PX_PER_HOUR}px"><span>${String(h).padStart(2, "0")}:00</span></div>`);
+      hourLines.push(`<div class="hline" style="top:${(h - GRID_START_HOUR) * pxh}px"><span>${String(h).padStart(2, "0")}:00</span></div>`);
     }
 
     // 숙소 블록은 카드로 보여주지 않고, 설정에 지정된 활동 시간(시작~끝) 바깥을 여백 채움으로 대신한다.
@@ -867,16 +791,18 @@
     const blockHtml = blocks.map((b) => {
       const startMin = toMinutes(b.startTime);
       const endMin = toMinutes(b.endTime);
-      const top = Math.round((startMin - GRID_START_HOUR * 60) * PX_PER_HOUR / 60);
-      const h = Math.max(Math.round((endMin - startMin) * PX_PER_HOUR / 60), 30);
+      const top = Math.round((startMin - GRID_START_HOUR * 60) * pxh / 60);
+      const h = Math.max(Math.round((endMin - startMin) * pxh / 60), BLOCK_MIN_HEIGHT());
       const name = blockName(b);
       const key = `${activeDay}:${b.id}`;
       return `
         <article class="blk ${typeClass(b)} ${(openDurKey === key || openMoveKey === key) ? "open" : ""}" style="top:${top}px;height:${h}px" data-block-id="${b.id}" ${isReorderable(b) ? `data-trip-place-id="${b.tripPlaceId}"` : ""}>
           <span class="tag">${tagLabel(b)}</span>
           <span class="sbn">${name}</span>
-          <span class="sbt">${b.startTime.slice(0, 5)} – ${b.endTime.slice(0, 5)}</span>
-          ${durationChipHtml(b, key)}
+          <span class="blkmeta">
+            <span class="sbt">${b.startTime.slice(0, 5)} – ${b.endTime.slice(0, 5)}</span>
+            ${durationChipHtml(b, key)}
+          </span>
           ${isReorderable(b) ? `<button type="button" class="grab" aria-label="${name} 순서 바꾸기"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><circle cx="9" cy="6" r="1.4"/><circle cx="15" cy="6" r="1.4"/><circle cx="9" cy="12" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="9" cy="18" r="1.4"/><circle cx="15" cy="18" r="1.4"/></svg></button>` : ""}
           ${moveBtnHtml(b, activeDay)}
           ${deleteBtnHtml(b, activeDay)}
@@ -886,8 +812,8 @@
 
     const dayStartMin = toMinutes(tripDayStartTime);
     const dayEndMin = toMinutes(tripDayEndTime);
-    const topFillH = Math.max(0, Math.round((dayStartMin - GRID_START_HOUR * 60) * PX_PER_HOUR / 60));
-    const bottomFillTop = Math.round((dayEndMin - GRID_START_HOUR * 60) * PX_PER_HOUR / 60);
+    const topFillH = Math.max(0, Math.round((dayStartMin - GRID_START_HOUR * 60) * pxh / 60));
+    const bottomFillTop = Math.round((dayEndMin - GRID_START_HOUR * 60) * pxh / 60);
     const dayOverHtml = `
       ${topFillH > 0 ? `<div class="dayover" style="top:0px;height:${topFillH}px">활동 시간 외</div>` : ""}
       ${bottomFillTop < gridH ? `<div class="dayover" style="top:${bottomFillTop}px">활동 시간 외</div>` : ""}
@@ -998,7 +924,6 @@
           renderConfirmedList();
         } else {
           renderDraftGrid();
-          renderDraftMobileList();
         }
       });
     });
@@ -1042,7 +967,6 @@
         renderConfirmedList();
       } else {
         renderDraftGrid();
-        renderDraftMobileList();
       }
     } catch (e) {
       alert("다른 날짜로 옮기지 못했습니다: " + e.message);
@@ -1090,16 +1014,15 @@
       renderConfirmedList();
     } else {
       renderDraftGrid();
-      renderDraftMobileList();
     }
   }
 
   // --- DRAFT 타임테이블 그리드: 세로 드래그로 자유 배치한다(겹침만 금지, 사이 간격은 허용). ---
-  const PX_PER_MIN = PX_PER_HOUR / 60;
 
   /** 그리드 세로 위치(px)를 "HH:MM:00" 절대 시각으로 환산한다(5분 단위 스냅). */
   function gridTopToTimeStr(topPx) {
-    const rawMinutes = GRID_START_HOUR * 60 + topPx / PX_PER_MIN;
+    const pxPerMin = PX_PER_HOUR() / 60;
+    const rawMinutes = GRID_START_HOUR * 60 + topPx / pxPerMin;
     const snapped = Math.round(rawMinutes / 5) * 5;
     const h = Math.floor(snapped / 60);
     const m = snapped % 60;
@@ -1116,7 +1039,7 @@
         const startTop = parseFloat(blk.style.top);
         const heightPx = parseFloat(blk.style.height);
         const startY = e.clientY;
-        const maxTopPx = (GRID_END_HOUR - GRID_START_HOUR) * PX_PER_HOUR - heightPx;
+        const maxTopPx = (GRID_END_HOUR - GRID_START_HOUR) * PX_PER_HOUR() - heightPx;
         let latestTop = startTop;
         blk.classList.add("dragging");
         blk.setPointerCapture(e.pointerId);
@@ -1148,8 +1071,9 @@
     });
   }
 
-  // --- 일자 탭 ↔ 스크롤 연동(모바일의 .mday, 또는 DRAFT 모드의 .dmday 리스트) ---
-  function daySectionSelector() { return tripConfirmed ? ".mday" : ".dmday"; }
+  // --- 일자 탭 ↔ 스크롤 연동: CONFIRMED 모드(.mday, 모든 날짜가 한 리스트로 이어짐)에서만 쓰인다.
+  // DRAFT 모드는 그리드가 activeDay 하루치만 보여주는 탭 전환 구조라 스크롤로 넘길 데가 없다.
+  function daySectionSelector() { return ".mday"; }
 
   /** 브라우저 네이티브 scrollTo({behavior:"smooth"})가 환경에 따라 즉시 점프해버리는 경우가 있어,
    *  직접 애니메이션을 돌려 항상 부드럽게 움직이게 한다(단, OS/브라우저에 "동작 줄이기"가 켜져
@@ -1191,11 +1115,6 @@
     if (idx !== activeDay) {
       activeDay = idx;
       renderDayTabsOnly();
-      // 모바일 폭에서는 데스크톱 그리드(.tgridcol)가 CSS로 숨겨져 있을 뿐 DOM엔 그대로 남아있다 —
-      // 숨겨진 상태에서도 매 스크롤마다 새 지도를 만들면 크기를 잘못 재서 다른 날짜 지도와 겹쳐
-      // 보이는 원인이 될 수 있어, 실제로 보일 때만 다시 그린다.
-      const gridVisible = document.querySelector(".tgridcol")?.offsetParent !== null;
-      if (!tripConfirmed && gridVisible) renderDraftGrid();
     }
   }
 
