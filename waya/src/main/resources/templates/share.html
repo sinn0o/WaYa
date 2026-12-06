@@ -37,6 +37,7 @@
 </div>
 
 <script th:src="@{/js/api-client.js}"></script>
+<script th:src="@{/js/tab-gate.js}"></script>
 <script th:inline="javascript">
   const token = /*[[${token}]]*/ "";
   let trip = null;
@@ -44,6 +45,7 @@
 
   (async () => {
     trip = await ApiClient.get(`/api/trips/${token}`);
+    TabGate.apply(trip.editable);
     render();
   })();
 
@@ -54,6 +56,13 @@
   });
 
   function render() {
+    // 보기 링크로 들어온 경우 선택지가 "보기 링크" 하나뿐이니, 고를 필요도 없는 토글 자체를 숨기고
+    // 항상 보기 링크 내용만 보여준다(편집 링크 값은 애초에 서버가 null로 내려줘서 안전하지만,
+    // 눌러볼 수 있는 탭이 보이는 것 자체가 혼선이라 탭 UI를 없앤다).
+    if (!trip.editable) {
+      tab = "view";
+      document.querySelector('.seg[aria-label="링크 종류"]').style.display = "none";
+    }
     document.getElementById("tab-view").classList.toggle("on", tab === "view");
     document.getElementById("tab-edit").classList.toggle("on", tab === "edit");
 

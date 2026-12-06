@@ -98,6 +98,7 @@
 </div>
 
 <script th:src="@{/js/api-client.js}"></script>
+<script th:src="@{/js/tab-gate.js}"></script>
 <script th:inline="javascript">
   const token = /*[[${token}]]*/ "";
   const kakaoEnabled = /*[[${kakaoAppKey != null and !kakaoAppKey.isBlank()}]]*/ false;
@@ -336,6 +337,8 @@
       tripVersion = trip.version;
       tripDayStartTime = trip.dayStartTime;
       tripDayEndTime = trip.dayEndTime;
+      tripEditable = trip.editable;
+      TabGate.apply(trip.editable);
       render();
     } catch (e) {
       alert("초안을 생성하지 못했습니다: " + e.message);
@@ -363,6 +366,7 @@
         tripDayStartTime = trip.dayStartTime;
         tripDayEndTime = trip.dayEndTime;
         tripEditable = trip.editable;
+        TabGate.apply(trip.editable);
         currentDraft = existing;
         // 날짜 범위가 저장된 일정의 날짜 수보다 늘어났으면(1박2일 -> 2박3일 등) 새로 생긴 날짜를
         // 채워볼지 물어본다 — 기존 날짜는 그대로 두고 새 날짜만 채우는 별도 기능(확정하기와 무관).

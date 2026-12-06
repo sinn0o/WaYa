@@ -24,6 +24,7 @@
 </div>
 
 <script th:src="@{/js/api-client.js}"></script>
+<script th:src="@{/js/tab-gate.js}"></script>
 <script th:inline="javascript">
   const token = /*[[${token}]]*/ "";
   let trip = null;
@@ -44,6 +45,7 @@
 
   async function load() {
     trip = await ApiClient.get(`/api/trips/${token}`);
+    TabGate.apply(trip.editable);
     renderForm();
   }
 
