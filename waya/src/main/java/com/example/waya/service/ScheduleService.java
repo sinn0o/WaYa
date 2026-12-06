@@ -205,6 +205,9 @@ public class ScheduleService {
                     LocalTime newEnd = newStart.plusMinutes(target.effectiveMinutes());
                     target.setStartTime(newStart);
                     target.setEndTime(newEnd);
+                    if (target.getTripPlace() != null) {
+                        target.setPinnedMinStartTime(newStart);
+                    }
 
                     int prevMoveIdx = indexOfPrevType(dayBlocks, idx, BlockType.MOVE);
                     if (prevMoveIdx >= 0) {
@@ -317,10 +320,14 @@ public class ScheduleService {
         // DRAFT 그리드에서 자유 배치(MOVE_TO_TIME)로 손봐둔 시각은, 재적재(reorder/확정/되돌리기)
         // 때도 "최소한 이 시각 이후"로는 지켜준다 — 실제 이동시간을 반영하면 자연스레 이보다 늦어질
         // 수는 있어도, 사용자가 일부러 늦춰둔 블록이 다시 앞으로 당겨지는 일은 없게 한다.
+        // 반드시 pinnedMinStartTime(명시적으로 고정한 경우에만 세팅됨)만 읽어야 한다 — 그냥
+        // startTime을 읽으면 자연스레 밀린 시각까지 전부 "고정값"으로 오해해서, 재적재할 때마다
+        // 시각이 점점 더 뒤로 밀리기만 하는 래칫 버그가 된다.
         Map<Long, LocalTime> minStartTimes = scheduleBlockRepository
                 .findByTripIdAndDayIndexOrderByOrderIndexAsc(trip.getId(), dayIndex).stream()
-                .filter(b -> (b.getType() == BlockType.PLACE || b.getType() == BlockType.REST) && b.getTripPlace() != null)
-                .collect(Collectors.toMap(b -> b.getTripPlace().getId(), ScheduleBlock::getStartTime, (a, b2) -> a));
+                .filter(b -> (b.getType() == BlockType.PLACE || b.getType() == BlockType.REST)
+                        && b.getTripPlace() != null && b.getPinnedMinStartTime() != null)
+                .collect(Collectors.toMap(b -> b.getTripPlace().getId(), ScheduleBlock::getPinnedMinStartTime, (a, b2) -> a));
 
         List<TripPlace> restaurantsInStops = stops.stream()
                 .filter(p -> p.getCategory() == Category.RESTAURANT)
@@ -363,6 +370,9 @@ public class ScheduleService {
             sb.setEstimatedMinutes(b.getMinutes());
             if (b.getTripPlace() != null && stayOverrides.containsKey(b.getTripPlace().getId())) {
                 sb.setUserOverrideMinutes(stayOverrides.get(b.getTripPlace().getId()));
+            }
+            if (b.getTripPlace() != null && minStartTimes.containsKey(b.getTripPlace().getId())) {
+                sb.setPinnedMinStartTime(minStartTimes.get(b.getTripPlace().getId()));
             }
             sb.setFromLat(b.getFromLat());
             sb.setFromLng(b.getFromLng());

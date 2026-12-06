@@ -64,6 +64,13 @@ public class ScheduleBlock {
     /** Takes precedence over estimatedMinutes when present. */
     private Integer userOverrideMinutes;
 
+    /** Set only by a MOVE_TO_TIME free-placement edit — a never-earlier-than floor that a later
+     *  restack (reorder/confirm/unconfirm) must honor for this place, carried forward across
+     *  restacks via {@code ScheduleService.restackDay}. Unlike {@code startTime}, this is NOT
+     *  whatever time the place happened to land at last time — it's only ever set by an explicit
+     *  user pin, so an ordinary restack can't silently ratchet every place's time later and later. */
+    private LocalTime pinnedMinStartTime;
+
     // Coordinate snapshot for MOVE blocks so deep links / redraw never need a join back.
     private Double fromLat;
     private Double fromLng;
