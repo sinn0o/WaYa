@@ -3,6 +3,14 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <script>
+    // 카카오톡/인스타그램 인앱 브라우저 같은 일부 모바일 웹뷰는 100vh/100dvh를 실제 보이는
+    // 높이와 다르게 계산해서 상단 콘텐츠가 화면 밖으로 밀려 잘려 보인다 — window.innerHeight를
+    // 직접 재서 CSS 변수로 넘기는 방식이 이런 웹뷰에서도 가장 안정적으로 맞는다. 첫 페인트 전에
+    // 실행되도록 <head>에 동기 스크립트로 둔다.
+    (function setVh() { document.documentElement.style.setProperty("--vh", window.innerHeight * 0.01 + "px"); })();
+    window.addEventListener("resize", () => document.documentElement.style.setProperty("--vh", window.innerHeight * 0.01 + "px"));
+  </script>
   <title>여행 초안 · Waya</title>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet"/>
   <link rel="stylesheet" th:href="@{/css/app.css}"/>

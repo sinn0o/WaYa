@@ -8,10 +8,12 @@ body{margin:0}
 .app h1,.app h2,.app p{margin:0}
 /* 100vh는 iOS Safari에서 주소창/툴바가 접혔다 펼쳐지는 걸 반영 안 해서, 처음 들어왔을 때
    (툴바가 펼쳐진 상태 기준 실제 보이는 높이보다 100vh가 더 크게 잡혀) 콘텐츠 위쪽이 화면
-   바깥으로 밀려 잘려 보이는 현상이 생긴다. 100dvh(동적 뷰포트 높이)를 지원하는 브라우저에서는
-   이 값이 실제 보이는 높이를 정확히 반영한다 — 모르는 브라우저는 뒤 선언을 무시하고 앞의
-   100vh를 그대로 쓰니 구형 브라우저 폴백도 자동으로 된다. */
-.app{display:grid;grid-template-columns:196px minmax(0,1fr);height:100vh;height:100dvh;overflow:hidden;background:#FAFAFA}
+   바깥으로 밀려 잘려 보이는 현상이 생긴다. 100dvh로도 안 고쳐지는 환경(카카오톡/인스타그램
+   인앱 브라우저 등 일부 웹뷰는 100dvh를 제대로 못 따라감)까지 커버하려고, 각 템플릿 <head>의
+   동기 스크립트가 window.innerHeight를 재서 넣어주는 --vh 변수를 최종적으로 우선한다 —
+   순서대로 뒤 선언이 이길 수 있으면 이기고, --vh가 없으면(그 스크립트가 없는 환경) 1vh로
+   폴백해 100vh와 같은 값이 된다. */
+.app{display:grid;grid-template-columns:196px minmax(0,1fr);height:100vh;height:100dvh;height:calc(var(--vh, 1vh) * 100);overflow:hidden;background:#FAFAFA}
 .side{margin:16px 0 16px 16px;border-radius:28px;padding:16px 12px;display:flex;flex-direction:column;gap:8px}
 .logo{display:flex;align-items:center;gap:10px;height:56px;padding:0 8px;font-size:21px;font-weight:800;letter-spacing:-.03em;border-radius:18px}
 .logo i{width:32px;height:32px;border-radius:11px;background:#55797B;color:#FAFAFA;display:inline-flex;align-items:center;justify-content:center;font-style:normal}
