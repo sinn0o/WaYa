@@ -100,6 +100,7 @@
 </div>
 
 <script th:src="@{/js/api-client.js}"></script>
+<script th:src="@{/js/tab-gate.js}"></script>
 <script th:src="@{/js/map/kakao-loader.js}"></script>
 <script th:inline="javascript">
   const token = /*[[${token}]]*/ "";
@@ -323,6 +324,7 @@
 
   async function loadTripPlaces() {
     tripInfo = await ApiClient.get(`/api/trips/${token}`);
+    TabGate.apply(tripInfo.editable);
     // 좌표 없는 "자유 블록"은 장소 탭에서는 숨긴다 — 초안/확정 화면(타임테이블)에서만 넣고 빼고 조회한다.
     tripPlaces = tripInfo.places.filter((p) => p.lat != null && p.lng != null);
     tripVersion = tripInfo.version;
