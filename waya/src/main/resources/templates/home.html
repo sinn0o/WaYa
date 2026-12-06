@@ -136,8 +136,10 @@
     const emptyEl = document.getElementById("my-trips-empty");
     if (trips.length === 0) {
       emptyEl.style.display = "block";
+      listEl.innerHTML = "";
       return;
     }
+    emptyEl.style.display = "none";
     listEl.innerHTML = trips.map((t) => `
       <div class="glass trip" style="margin-bottom:10px;">
         <a href="/e/${t.editToken}/places" style="text-decoration:none;color:inherit;display:flex;align-items:center;gap:12px;flex:1;min-width:0;">
