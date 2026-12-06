@@ -3,6 +3,7 @@ package com.example.waya.exception;
 import java.util.HashMap;
 import java.util.Map;
 
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -19,6 +20,18 @@ public class GlobalExceptionHandler {
         Map<String, Object> body = new HashMap<>();
         body.put("error", "VERSION_CONFLICT");
         body.put("currentVersion", ex.getCurrentVersion());
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
+    }
+
+    /** 우리 코드가 직접 @Version을 비교해서 던지는 VersionConflictException 말고도, 같은 행을
+     *  거의 동시에 두 번 저장하려다 Hibernate가 직접 감지해서 던지는 낙관적 락 충돌도 있다(예:
+     *  여러 삭제 요청이 겹쳐서 같은 Trip의 version을 동시에 올리려 할 때). 둘 다 "다른 곳에서
+     *  먼저 수정됨" 409로 동일하게 처리해, 원인 모를 500 에러 메시지가 사용자에게 그대로 노출되지
+     *  않게 한다. */
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    public ResponseEntity<Map<String, Object>> handleOptimisticLock(OptimisticLockingFailureException ex) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("error", "VERSION_CONFLICT");
         return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
     }
 

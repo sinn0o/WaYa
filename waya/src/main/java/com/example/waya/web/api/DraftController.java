@@ -40,7 +40,10 @@ public class DraftController {
     public DraftGenerationResponse generate(@PathVariable String editToken,
                                              @RequestBody(required = false) DraftRequest request) {
         boolean forceProceed = request != null && request.isForceProceed();
-        return draftGenerationService.generate(editToken, forceProceed);
+        java.util.Set<Long> excluded = request != null && request.getExcludedTripPlaceIds() != null
+                ? new java.util.HashSet<>(request.getExcludedTripPlaceIds())
+                : java.util.Set.of();
+        return draftGenerationService.generate(editToken, forceProceed, excluded);
     }
 
     /** Preview of what filling a newly-added day (trip duration extended) would do. */

@@ -2,6 +2,8 @@ package com.example.waya.dto.request;
 
 import java.time.LocalTime;
 
+import com.example.waya.entity.enums.MoveMode;
+
 import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.Setter;
@@ -24,6 +26,10 @@ public class ScheduleFixRequest {
 
     /** Used only by MOVE_TO_TIME: the block's new absolute start time. */
     private LocalTime newStartTime;
+
+    /** Used only by SET_TRAVEL_MINUTES: when present, re-estimates minutes for this mode
+     *  (distance-based) instead of trusting the client-sent `minutes`. */
+    private MoveMode mode;
 
     @NotNull
     private Long expectedVersion;

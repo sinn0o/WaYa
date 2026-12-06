@@ -55,11 +55,15 @@ public class TimeStacker {
      *                       (any user-driven restack: reorder/confirm/unconfirm), the user's exact
      *                       order is honored as-is — a restaurant landing outside its window just gets
      *                       a warning message instead of being silently moved.
+     * @param minStartTimeByTripPlaceId a floor (never-earlier-than) start time for a given place,
+     *                                  carried over from a prior MOVE_TO_TIME free-placement edit —
+     *                                  real travel time can still push it later, just never earlier.
      */
     public List<DraftBlock> stack(Trip trip, List<TripPlace> orderedStops, TripPlace accommodation,
                                    TripPlace lunchRestaurant, TripPlace dinnerRestaurant,
                                    List<TripPlace> availableCafes, boolean includeTravel,
-                                   Map<Long, Integer> stayOverridesByTripPlaceId, boolean autoPlaceMeals) {
+                                   Map<Long, Integer> stayOverridesByTripPlaceId, boolean autoPlaceMeals,
+                                   Map<Long, LocalTime> minStartTimeByTripPlaceId) {
         List<DraftBlock> blocks = new ArrayList<>();
 
         if (accommodation != null) {
@@ -76,6 +80,12 @@ public class TimeStacker {
         // 기존처럼 TSP 순서 안에서 적절한 위치를 추정해 끼워 넣는다.
         TripPlace lunchPlaceholder = null;
         TripPlace dinnerPlaceholder = null;
+        // autoPlaceMeals일 때 실제(좌표 있는) 식당에 적용할 "이 시각 이전엔 시작 안 함" 보강 —
+        // bestIndexForWindow는 TSP 순서 안에서 "가장 그럴듯한 자리"를 추정만 할 뿐, 그 앞에 쌓인
+        // 체류시간 합이 짧으면(쇼핑 위주 등) 추정 도착 시각이 식사 시간대보다 훨씬 이를 수 있다.
+        // placeholder(현지에서 고르기)는 이미 placeFixedMeal에서 시각을 기다렸다가 꽂지만, 실제
+        // 식당은 메인 루프에서 그냥 다른 스탑처럼 쌓이므로 같은 방식으로 최소 시작 시각을 걸어준다.
+        Map<Long, LocalTime> effectiveMinStart = minStartTimeByTripPlaceId;
         if (autoPlaceMeals) {
             stops = new ArrayList<>(orderedStops);
             stops.remove(lunchRestaurant);
@@ -102,6 +112,16 @@ public class TimeStacker {
             }
             lunchPlaceholder = lunchIsPlaceholder ? lunchRestaurant : null;
             dinnerPlaceholder = dinnerIsPlaceholder ? dinnerRestaurant : null;
+
+            if (!minStartTimeByTripPlaceId.isEmpty() || !lunchIsPlaceholder || !dinnerIsPlaceholder) {
+                effectiveMinStart = new java.util.HashMap<>(minStartTimeByTripPlaceId);
+            }
+            if (dinnerRestaurant != null && !dinnerIsPlaceholder) {
+                effectiveMinStart.put(dinnerRestaurant.getId(), DINNER_START);
+            }
+            if (lunchRestaurant != null && !lunchIsPlaceholder) {
+                effectiveMinStart.put(lunchRestaurant.getId(), LUNCH_START);
+            }
         } else {
             // User already chose an exact order (drag reorder / confirm / unconfirm) — leave it alone.
             stops = new ArrayList<>(orderedStops);
@@ -150,6 +170,14 @@ public class TimeStacker {
             if (stop.getLat() != null) {
                 curLat = stop.getLat();
                 curLng = stop.getLng();
+            }
+
+            // 자유 배치로 손봐둔 시각이 있으면, 실제로 그보다 일찍 도착했더라도 그 시각까지는
+            // 기다렸다가 시작한다(= 그 전까지는 빈 시간으로 남는다). 이동시간 때문에 자연스레 그
+            // 시각보다 늦어지는 건 그대로 둔다 — "최소한 이 시각 이후"만 지키면 된다.
+            LocalTime minStart = effectiveMinStart.get(stop.getId());
+            if (minStart != null && current.isBefore(minStart)) {
+                current = minStart;
             }
 
             Integer override = stayOverridesByTripPlaceId.get(stop.getId());

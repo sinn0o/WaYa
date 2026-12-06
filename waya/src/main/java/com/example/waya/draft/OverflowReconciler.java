@@ -41,9 +41,11 @@ public class OverflowReconciler {
 
         for (int attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
             List<TripPlace> ordered = dailyOrderer.order(mutableStops, accommodation);
+            // Map.of(): 이 경로는 전부 처음부터 새로 만드는 하루라(초안 생성/날짜 연장), 되살릴
+            // 이전 자유 배치 시각이 없다.
             List<DraftBlock> blocks = timeStacker.stack(trip, ordered, accommodation,
                     lunchRestaurant, dinnerRestaurant, availableCafes, includeTravel, stayOverridesByTripPlaceId,
-                    autoPlaceMeals);
+                    autoPlaceMeals, Map.of());
 
             LocalTime end = blocks.isEmpty() ? trip.getDayStartTime() : blocks.get(blocks.size() - 1).getEndTime();
             if (!end.isAfter(trip.getDayEndTime())) {
@@ -64,7 +66,7 @@ public class OverflowReconciler {
         List<TripPlace> ordered = dailyOrderer.order(mutableStops, accommodation);
         List<DraftBlock> blocks = timeStacker.stack(trip, ordered, accommodation,
                 lunchRestaurant, dinnerRestaurant, availableCafes, includeTravel, stayOverridesByTripPlaceId,
-                autoPlaceMeals);
+                autoPlaceMeals, Map.of());
         return new DayStackResult(blocks, overflowed);
     }
 

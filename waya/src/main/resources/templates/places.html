@@ -149,7 +149,7 @@
           <div class="tpop" data-stay-panel="${p.id}">
             <span class="stepper">
               <button type="button" class="stay-dec" aria-label="15분 줄이기"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M5 12h14"/></svg></button>
-              <span class="tvin"><input type="text" inputmode="numeric" class="stay-input" maxlength="3" value="${p.stayMinutes}"><em>분</em></span>
+              <span class="tvin"><input type="text" inputmode="numeric" class="stay-input-h" maxlength="2" value="${Math.floor(p.stayMinutes / 60)}"><em>시간</em><input type="text" inputmode="numeric" class="stay-input-m" maxlength="2" value="${p.stayMinutes % 60}"><em>분</em></span>
               <button type="button" class="stay-inc" aria-label="15분 늘리기"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M12 5v14M5 12h14"/></svg></button>
             </span>
           </div>` : ""}
@@ -167,14 +167,18 @@
     });
     root.querySelectorAll("[data-stay-panel]").forEach((panel) => {
       const id = parseInt(panel.dataset.stayPanel, 10);
-      const input = panel.querySelector(".stay-input");
+      const inputH = panel.querySelector(".stay-input-h");
+      const inputM = panel.querySelector(".stay-input-m");
+      const currentTotal = () => (parseInt(inputH.value, 10) || 0) * 60 + (parseInt(inputM.value, 10) || 0);
       const apply = (minutes) => updatePlace(id, {stayMinutes: Math.max(10, minutes)});
-      panel.querySelector(".stay-dec").addEventListener("click", () => apply(parseInt(input.value, 10) - 15));
-      panel.querySelector(".stay-inc").addEventListener("click", () => apply(parseInt(input.value, 10) + 15));
-      input.addEventListener("focus", () => input.select());
-      input.addEventListener("change", () => {
-        const v = parseInt(input.value.replace(/[^0-9]/g, ""), 10);
-        if (!isNaN(v)) apply(v);
+      panel.querySelector(".stay-dec").addEventListener("click", () => apply(currentTotal() - 15));
+      panel.querySelector(".stay-inc").addEventListener("click", () => apply(currentTotal() + 15));
+      [inputH, inputM].forEach((input) => {
+        input.addEventListener("focus", () => input.select());
+        input.addEventListener("change", () => {
+          const v = currentTotal();
+          if (!isNaN(v)) apply(v);
+        });
       });
     });
   }

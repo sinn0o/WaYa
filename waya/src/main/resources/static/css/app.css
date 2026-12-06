@@ -258,7 +258,11 @@ body{margin:0}
 .ctabar .cta{background:rgba(85,121,123,.9);border:1px solid rgba(255,255,255,.4);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 4px 14px rgba(85,121,123,.3)}
 .ctabar .cta:hover{background:rgba(75,109,111,.94)}
 .ctabar .cnt{color:#1E2E30}
-@media (max-width:768px){.app .ctabar{bottom:-22px;margin-bottom:-22px}.app .ctabar .cta{font-size:14.5px;padding:6px 6px;gap:4px;letter-spacing:-.02em}.app .ctabar .cta svg{width:17px;height:17px}}
+/* bottom/margin-bottom은 여기서 건드리지 않는다 — 위쪽 모바일 블록(.app .ctabar{bottom:88px})이
+   하단 고정 탭바(.tabbar, 68px+12px 여백)와 안 겹치게 이미 띄워둔 값인데, 같은 미디어쿼리 안에서
+   이 규칙이 파일상 더 뒤에 있어 그 값을 덮어써 버리면(동일 선택자 특이도) ctabar가 탭바 밑으로
+   파고들어 화면 맨 아래 내용이 스크롤로도 안 보이게 된다. */
+@media (max-width:768px){.app .ctabar .cta{font-size:14.5px;padding:6px 6px;gap:4px;letter-spacing:-.02em}.app .ctabar .cta svg{width:17px;height:17px}}
 
 .sheet-backdrop{position:fixed;inset:0;z-index:50;background:rgba(30,46,48,.42);display:flex;align-items:flex-end;justify-content:center;padding:0}
 .sheet{width:100%;max-width:520px;max-height:88vh;overflow-y:auto;background:#FAFAFA;border-radius:28px 28px 0 0;padding:14px 24px 28px;display:flex;flex-direction:column;gap:18px;box-shadow:0 -12px 40px rgba(30,46,48,.28);animation:sheet-up .22s ease}
@@ -337,8 +341,8 @@ body{margin:0}
 .tpop .stepper button::after{content:"";position:absolute;inset:-6px}
 .sumcard .stepper svg{width:16px;height:16px}
 .tpop .stepper svg{width:16px;height:16px}
-.sumcard .tvin{display:inline-flex;align-items:baseline;justify-content:center;min-width:52px;height:32px;align-items:center;gap:1px;font-size:14px;font-weight:700}.sumcard .tvin input{width:28px;height:28px;text-align:right;font:inherit;font-size:16px;border:0;border-bottom:1.5px solid rgba(85,121,123,.6);background:transparent;color:inherit;padding:0;border-radius:0;outline:none}.sumcard .tvin input:focus{border-bottom-color:#55797B}.sumcard .tvin em{font-style:normal}
-.tpop .tvin{display:inline-flex;align-items:baseline;justify-content:center;min-width:52px;height:32px;align-items:center;gap:1px;font-size:14px;font-weight:700}.tpop .tvin input{width:28px;height:28px;text-align:right;font:inherit;font-size:16px;border:0;border-bottom:1.5px solid rgba(85,121,123,.6);background:transparent;color:inherit;padding:0;border-radius:0;outline:none}.tpop .tvin input:focus{border-bottom-color:#55797B}.tpop .tvin em{font-style:normal}
+.sumcard .tvin{display:inline-flex;align-items:baseline;justify-content:center;flex-wrap:nowrap;white-space:nowrap;min-width:52px;min-height:32px;align-items:center;gap:1px;font-size:14px;font-weight:700}.sumcard .tvin input{flex:none;width:24px;height:28px;text-align:right;font:inherit;font-size:14px;border:0;border-bottom:1.5px solid rgba(85,121,123,.6);background:transparent;color:inherit;padding:0;border-radius:0;outline:none}.sumcard .tvin input:focus{border-bottom-color:#55797B}.sumcard .tvin em{font-style:normal;flex:none;white-space:nowrap}
+.tpop .tvin{display:inline-flex;align-items:baseline;justify-content:center;flex-wrap:nowrap;white-space:nowrap;min-width:52px;min-height:32px;align-items:center;gap:1px;font-size:14px;font-weight:700}.tpop .tvin input{flex:none;width:24px;height:28px;text-align:right;font:inherit;font-size:14px;border:0;border-bottom:1.5px solid rgba(85,121,123,.6);background:transparent;color:inherit;padding:0;border-radius:0;outline:none}.tpop .tvin input:focus{border-bottom-color:#55797B}.tpop .tvin em{font-style:normal;flex:none;white-space:nowrap}
 .sumcard .modes{gap:6px}
 .tpop .modes{gap:6px}
 .sumcard .mini{height:32px;padding:0 12px;font-size:13px;position:relative}

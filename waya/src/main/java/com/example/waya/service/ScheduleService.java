@@ -2,6 +2,7 @@ package com.example.waya.service;
 
 import java.time.LocalTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -164,7 +165,16 @@ public class ScheduleService {
                 ScheduleBlock moveBlock = dayBlocks.get(idx);
                 if (moveBlock.getType() == BlockType.MOVE) {
                     int oldMinutes = moveBlock.effectiveMinutes();
-                    int newMinutes = Math.max(0, minutes);
+                    int newMinutes;
+                    if (request.getMode() != null) {
+                        // 교통수단 전환(도보/버스/택시) — 사용자가 보낸 분을 그대로 믿지 않고, 그 수단
+                        // 기준으로 거리 기반 소요시간을 다시 추정한다(SWITCH_TO_TAXI가 이미 하던 것과 동일).
+                        newMinutes = travelTimeEstimator.minutesFor(request.getMode(),
+                                moveBlock.getFromLat(), moveBlock.getFromLng(), moveBlock.getToLat(), moveBlock.getToLng());
+                        moveBlock.setMoveMode(request.getMode());
+                    } else {
+                        newMinutes = Math.max(0, minutes);
+                    }
                     moveBlock.setUserOverrideMinutes(newMinutes);
                     moveBlock.setEndTime(moveBlock.getStartTime().plusMinutes(newMinutes));
                     int delta = oldMinutes - newMinutes;
@@ -189,7 +199,9 @@ public class ScheduleService {
             case MOVE_TO_TIME -> {
                 ScheduleBlock target = dayBlocks.get(idx);
                 if (target.getType() != BlockType.MOVE && request.getNewStartTime() != null) {
-                    LocalTime newStart = request.getNewStartTime();
+                    // 겹치면 거부하는 대신, 겹치는 블록들 중 가장 늦게 끝나는 블록 바로 뒤로 붙인다
+                    // (사용자가 그 틈에 정확히 끼워 맞출 필요 없이 대충 겹치게 놓아도 알아서 붙음).
+                    LocalTime newStart = resolveOverlap(dayBlocks, target, request.getNewStartTime(), target.effectiveMinutes());
                     LocalTime newEnd = newStart.plusMinutes(target.effectiveMinutes());
                     target.setStartTime(newStart);
                     target.setEndTime(newEnd);
@@ -205,6 +217,13 @@ public class ScheduleService {
                         ScheduleBlock nextMove = dayBlocks.get(nextMoveIdx);
                         nextMove.setStartTime(newEnd);
                         nextMove.setEndTime(newEnd.plusMinutes(nextMove.effectiveMinutes()));
+                    }
+                    // 자유 배치로 시간 순서가 배열 순서와 달라질 수 있으니, 시작 시각 기준으로 다시 정렬하고
+                    // orderIndex를 새로 매긴다 — 안 그러면 이후 PUSH_DEPARTURE_EARLIER 등 "배열상 이전/
+                    // 다음"을 가정하는 액션들이 엉뚱한 블록을 집을 수 있다.
+                    dayBlocks.sort(Comparator.comparing(ScheduleBlock::getStartTime));
+                    for (int i = 0; i < dayBlocks.size(); i++) {
+                        dayBlocks.get(i).setOrderIndex(i);
                     }
                 }
             }
@@ -295,6 +314,14 @@ public class ScheduleService {
                         && b.getTripPlace() != null && b.getUserOverrideMinutes() != null)
                 .collect(Collectors.toMap(b -> b.getTripPlace().getId(), ScheduleBlock::getUserOverrideMinutes, (a, b2) -> a));
 
+        // DRAFT 그리드에서 자유 배치(MOVE_TO_TIME)로 손봐둔 시각은, 재적재(reorder/확정/되돌리기)
+        // 때도 "최소한 이 시각 이후"로는 지켜준다 — 실제 이동시간을 반영하면 자연스레 이보다 늦어질
+        // 수는 있어도, 사용자가 일부러 늦춰둔 블록이 다시 앞으로 당겨지는 일은 없게 한다.
+        Map<Long, LocalTime> minStartTimes = scheduleBlockRepository
+                .findByTripIdAndDayIndexOrderByOrderIndexAsc(trip.getId(), dayIndex).stream()
+                .filter(b -> (b.getType() == BlockType.PLACE || b.getType() == BlockType.REST) && b.getTripPlace() != null)
+                .collect(Collectors.toMap(b -> b.getTripPlace().getId(), ScheduleBlock::getStartTime, (a, b2) -> a));
+
         List<TripPlace> restaurantsInStops = stops.stream()
                 .filter(p -> p.getCategory() == Category.RESTAURANT)
                 .toList();
@@ -318,7 +345,7 @@ public class ScheduleService {
         // over-capacity move), so the exact order the user already has is honored — the meal-window
         // repositioning algorithm only runs during the initial /draft generation.
         List<DraftBlock> blocks = timeStacker.stack(trip, stops, accommodation, lunchDinner[0], lunchDinner[1],
-                cafePool, includeTravel, stayOverrides, false);
+                cafePool, includeTravel, stayOverrides, false, minStartTimes);
 
         scheduleBlockRepository.deleteByTripIdAndDayIndex(trip.getId(), dayIndex);
         List<ScheduleBlock> saved = new ArrayList<>();
@@ -356,6 +383,34 @@ public class ScheduleService {
             b.setStartTime(b.getStartTime().minusMinutes(minutesEarlier));
             b.setEndTime(b.getEndTime().minusMinutes(minutesEarlier));
         }
+    }
+
+    /** MOVE_TO_TIME 자유 배치의 유일한 제약 — 겹침만 금지, 간격(빈 시간)은 허용한다.
+     *  MOVE/ACCOMMODATION은 자기 자리를 안 가지는(이동 구간·고정 북엔드) 블록이라 비교 대상에서 뺀다. */
+    /** requestedStart에 두면 겹치는 블록이 있는 한, 그 블록들 중 가장 늦게 끝나는 시각으로 계속
+     *  밀어서(연쇄적으로 겹칠 수도 있으니 반복) 더 이상 안 겹치는 시작 시각을 찾는다. */
+    private LocalTime resolveOverlap(List<ScheduleBlock> dayBlocks, ScheduleBlock target,
+                                      LocalTime requestedStart, int durationMinutes) {
+        LocalTime start = requestedStart;
+        for (int guard = 0; guard < dayBlocks.size() + 1; guard++) {
+            LocalTime end = start.plusMinutes(durationMinutes);
+            LocalTime latestConflictEnd = null;
+            for (ScheduleBlock b : dayBlocks) {
+                if (b == target || b.getType() == BlockType.MOVE || b.getType() == BlockType.ACCOMMODATION) {
+                    continue;
+                }
+                if (start.isBefore(b.getEndTime()) && b.getStartTime().isBefore(end)) {
+                    if (latestConflictEnd == null || b.getEndTime().isAfter(latestConflictEnd)) {
+                        latestConflictEnd = b.getEndTime();
+                    }
+                }
+            }
+            if (latestConflictEnd == null) {
+                return start;
+            }
+            start = latestConflictEnd;
+        }
+        return start;
     }
 
     private int indexOfBlockId(List<ScheduleBlock> blocks, Long blockId) {

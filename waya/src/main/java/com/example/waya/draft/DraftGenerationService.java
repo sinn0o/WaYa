@@ -98,9 +98,24 @@ public class DraftGenerationService {
 
     @Transactional
     public DraftGenerationResponse generate(String editToken, boolean forceProceed) {
+        return generate(editToken, forceProceed, java.util.Set.of());
+    }
+
+    /**
+     * @param excludedTripPlaceIds places to leave out of this generation only(용량 초과 추천에서
+     *                             "선택한 장소만 데려가고 진행하기") — they stay in the trip's place
+     *                             list untouched, just don't participate in clustering/scheduling
+     *                             for this run, so they're never deleted and reappear on the next
+     *                             regenerate unless excluded again.
+     */
+    @Transactional
+    public DraftGenerationResponse generate(String editToken, boolean forceProceed, java.util.Set<Long> excludedTripPlaceIds) {
         Trip trip = tripRepository.findByEditToken(editToken)
                 .orElseThrow(() -> new EntityNotFoundException("Trip not found: " + editToken));
         List<TripPlace> tripPlaces = tripPlaceRepository.findByTripIdOrderByIdAsc(trip.getId());
+        if (excludedTripPlaceIds != null && !excludedTripPlaceIds.isEmpty()) {
+            tripPlaces = tripPlaces.stream().filter(p -> !excludedTripPlaceIds.contains(p.getId())).toList();
+        }
 
         // Full replace: wipe the previous draft's schedule before touching trip_place rows
         // (schedule_block FKs trip_place, so the leftover placeholder cleanup below must come after this).
